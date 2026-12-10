@@ -468,18 +468,21 @@ const TUNES=[
 /* ---------------- гравець nz.ua і рейтинг ---------------- */
 const USER={};const API=(CONFIG.api&&CONFIG.api.base)||'';
 const FIELDS=['uid','nick','region_id','region_name','school_id','school_name','class_id','class_name','ts','sig'];
-(function(){try{const u=new URLSearchParams(location.search);FIELDS.forEach(f=>{const v=u.get(f);if(v)USER[f]=v.slice(0,120)})}catch(e){}})();
-window.addEventListener('message',e=>{if(!(CONFIG.parentOrigins||[]).includes(e.origin))return;const d=e.data;if(d&&d.type==='nz-user'){FIELDS.forEach(f=>{if(d[f]!=null)USER[f]=String(d[f]).slice(0,120)});onUser()}});
+(function(){try{const u=new URLSearchParams(location.search);let got=false;FIELDS.forEach(f=>{const v=u.get(f);if(v){USER[f]=v.slice(0,120);got=true;u.delete(f)}});
+  if(got){try{sessionStorage.setItem('santa_ctx',JSON.stringify(USER))}catch(e){}const q=u.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash)}
+  else{try{const c=JSON.parse(sessionStorage.getItem('santa_ctx')||'null');if(c&&typeof c==='object')FIELDS.forEach(f=>{if(typeof c[f]==='string')USER[f]=c[f].slice(0,120)})}catch(e){}}}catch(e){}})();
+window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window||!(CONFIG.parentOrigins||[]).includes(e.origin))return;const d=e.data;if(d&&typeof d==='object'&&d.type==='nz-user'){FIELDS.forEach(f=>{if(typeof d[f]==='string'||typeof d[f]==='number')USER[f]=String(d[f]).slice(0,120)});try{sessionStorage.setItem('santa_ctx',JSON.stringify(USER))}catch(_){}onUser()}});
 if(API)fetch(API+'/me.php',{credentials:'include'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.user){Object.assign(USER,d.user);onUser()}}).catch(()=>{});
-let DEVICE=store.get('santa_device',null);if(!DEVICE){DEVICE=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('santa_device',DEVICE)}
+let DEVICE=store.get('santa_device',null);if(typeof DEVICE!=='string'||!/^[a-z0-9]{12,64}$/i.test(DEVICE)){const a=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256|0);DEVICE=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('santa_device',DEVICE)}
 function onUser(){if(!name&&USER.nick){$('name-in').value=USER.nick}renderWho()}
 const scopes=()=>['all'].concat(USER.region_id?['region']:[],USER.school_id?['school']:[],USER.class_id?['class']:[]);
 const SCOPE_N={all:'Загальний',region:'Область',school:'Школа',class:'Клас'};
+function cleanNick(v){try{v=v.normalize('NFKC')}catch(e){}return v.replace(/[^\p{L}\p{N} _\-.!]/gu,'').replace(/\s+/g,' ').trim().slice(0,16).trim()}
 function badNick(n){const s=n.toLowerCase().replace(/[\s._\-*0-9]/g,'').replace(/a/g,'а').replace(/e/g,'е').replace(/o/g,'о').replace(/p/g,'р').replace(/c/g,'с').replace(/x/g,'х').replace(/y/g,'у');const raw=n.toLowerCase();return(CONFIG.badWords||[]).some(w=>s.includes(w)||raw.includes(w))}
 const LB={
   key(){return USER.uid?'u:'+USER.uid:'d:'+DEVICE},
   async submit(e){
-    if(API){try{const r=await fetch(API+'/score.php',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},e,{device:DEVICE,ctx:USER}))});return await r.json()}catch(err){return null}}
+    if(API){try{const r=await fetch(API+'/score.php',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},e,{device:DEVICE,ctx:USER,run:RUN}))});return await r.json()}catch(err){return{error:'network'}}}
     const l=store.get('santa_lb2',[]),k=this.key();let f=l.find(x=>x.key===k);
     if(!f){f={key:k,score:0};l.push(f)}if(e.score>f.score)f.score=e.score;Object.assign(f,{nick:e.nick,region_id:USER.region_id||'',region_name:USER.region_name||'',school_id:USER.school_id||'',class_id:USER.class_id||''});
     l.sort((a,b)=>b.score-a.score);store.set('santa_lb2',l.slice(0,500));return null},
@@ -503,7 +506,8 @@ legend('ic-enemy',[[SPR.dvA,'Двійка','+30'],[SPR.onA,'Одиниця','+40
 legend('ic-avoid',[[SPR.gap,'провалля'],[SPR.icicle,'бурульки'],[SPR.snowball,'сніжки'],[cvs(12,16,g=>DR.chimney(g,1,2,true,false,0)),'чорний дим']]);
 {const lg=$('logo');if(CONFIG.logo){lg.src=CONFIG.logo;lg.onerror=()=>{lg.hidden=true;$('logo-t').hidden=false};lg.onload=()=>{$('logo-t').hidden=true}}else{lg.hidden=true}$('logo-a').href=CONFIG.homeUrl||'#'}
 
-function startGame(){AU.init();resetRun();game='play';startBanner=1.3;hideAll();cv.focus({preventScroll:true})}
+let RUN=null;
+function startGame(){AU.init();RUN=null;if(API)fetch(API+'/start.php',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.run==='string')RUN=d.run}).catch(()=>{});resetRun();game='play';startBanner=1.3;hideAll();cv.focus({preventScroll:true})}
 let afterName=false;
 function requestPlay(){AU.init();if(name||guest)startGame();else{afterName=true;if(USER.nick&&!$('name-in').value)$('name-in').value=USER.nick;$('name-sub').textContent=USER.nick?'nz.ua пропонує нік — можеш змінити.':'Тільки нік — без імені та прізвища.';show('name');setTimeout(()=>$('name-in').focus(),50)}}
 function pause(){if(game!=='play')return;game='pause';keys.l=keys.r=keys.j=keys.d=false;show('pause')}
@@ -524,7 +528,8 @@ async function gameOver(){
   const nb=$('go-newb');nb.textContent='';st.newB.forEach(id=>{const b=BADGES.find(x=>x.id===id);const ch=document.createElement('span');ch.className='chip';ch.append(iconImg(b.ic(),2));ch.append(b.n);nb.append(ch)});nb.parentElement.hidden=!st.newB.length;
   $('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA');$('share-box').hidden=true;
   setTimeout(()=>show('over'),650);
-  if(name&&!guest){const badgesArr=Object.keys(got);await LB.submit({nick:name,score:sc,meters:st.pts.m,gifts:st.gifts,time:s,badges:badgesArr});
+  if(name&&!guest){const badgesArr=Object.keys(got);const res=await LB.submit({nick:name,score:sc,meters:st.pts.m,gifts:st.gifts,time:s,badges:badgesArr,pts:Object.assign({},st.pts)});
+    if(res&&res.error){$('go-best').textContent='Результат не збережено: '+({bad_nick:'нік не підходить, зміни його в меню',nick_short:'закороткий нік',too_often:'зачекай кілька секунд між іграми',limit:'забагато ігор з цієї мережі сьогодні',network:'немає з\'єднання з сервером'}[res.error]||'спробуй ще раз');return}
     const b=await LB.board('all');if(b&&b.me)$('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA')+' · місце в рейтингу: '+b.me.rank}
 }
 let rankBack=null,rankScope='all';
@@ -553,7 +558,7 @@ $('sh-copy').onclick=async()=>{const v=shareText()+' '+(CONFIG.shareUrl||locatio
 
 $('btn-play').onclick=requestPlay;
 $('btn-help-ok').onclick=()=>{$('start-btns').hidden=false;$('help-btns').hidden=true;if(helpFrom==='play'){game='play';hideAll();cv.focus({preventScroll:true})}else show(helpFrom==='pause'?'pause':'start')};
-$('name-form').onsubmit=e=>{e.preventDefault();const v=$('name-in').value.replace(/[<>"'`]/g,'').trim().slice(0,16);const er=$('name-err');
+$('name-form').onsubmit=e=>{e.preventDefault();const v=cleanNick($('name-in').value);const er=$('name-err');
   if(v.length<2){er.textContent='Мінімум 2 символи';return}if(badNick(v)){er.textContent='Цей нік не підходить — обери інший';return}er.textContent='';
   name=v;guest=false;store.set('santa_name',v);renderWho();if(afterName){afterName=false;startGame()}else show(game==='over'?'over':game==='pause'?'pause':'start')};
 $('btn-guest').onclick=()=>{guest=true;startGame()};
@@ -593,5 +598,5 @@ function loop(now){const dt=Math.min(1/30,(now-last)/1000);last=now;
   else update(dt);
   render();requestAnimationFrame(loop)}
 (document.fonts&&document.fonts.load?document.fonts.load('8px "Press Start 2P"'):Promise.resolve()).catch(()=>{}).finally(()=>requestAnimationFrame(loop));
-window.__santa={gen:()=>gen(),get cam(){return cam},get st(){return st},get P(){return P},get world(){return world},get game(){return game},resetRun,startGame};
+if(/[?&]dev(=|&|$)/.test(location.search))window.__santa={gen:()=>gen(),get cam(){return cam},get st(){return st},get P(){return P},get world(){return world},get game(){return game},resetRun,startGame};
 })();
