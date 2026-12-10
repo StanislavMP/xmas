@@ -472,7 +472,9 @@ const FIELDS=['uid','nick','region_id','region_name','school_id','school_name','
   if(got){try{sessionStorage.setItem('santa_ctx',JSON.stringify(USER))}catch(e){}const q=u.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash)}
   else{try{const c=JSON.parse(sessionStorage.getItem('santa_ctx')||'null');if(c&&typeof c==='object')FIELDS.forEach(f=>{if(typeof c[f]==='string')USER[f]=c[f].slice(0,120)})}catch(e){}}}catch(e){}})();
 window.addEventListener('message',e=>{if(e.source!==window.parent||window.parent===window||!(CONFIG.parentOrigins||[]).includes(e.origin))return;const d=e.data;if(d&&typeof d==='object'&&d.type==='nz-user'){FIELDS.forEach(f=>{if(typeof d[f]==='string'||typeof d[f]==='number')USER[f]=String(d[f]).slice(0,120)});try{sessionStorage.setItem('santa_ctx',JSON.stringify(USER))}catch(_){}onUser()}});
-if(API)fetch(API+'/me.php',{credentials:'include'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.user){Object.assign(USER,d.user);onUser()}}).catch(()=>{});
+const SERVER={guests:true};
+if(API)fetch(API+'/me.php',{credentials:'include'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;if(d.save_guest_results===false)SERVER.guests=false;if(d.user&&typeof d.user==='object'){FIELDS.forEach(f=>{if(d.user[f]!=null)USER[f]=String(d.user[f]).slice(0,120)});onUser()}}).catch(()=>{});
+const guestsOff=()=>API&&!SERVER.guests&&!USER.uid;
 let DEVICE=store.get('santa_device',null);if(typeof DEVICE!=='string'||!/^[a-z0-9]{12,64}$/i.test(DEVICE)){const a=new Uint8Array(16);(window.crypto||{}).getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256|0);DEVICE=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('santa_device',DEVICE)}
 function onUser(){if(!name&&USER.nick){$('name-in').value=USER.nick}renderWho()}
 const scopes=()=>['all'].concat(USER.region_id?['region']:[],USER.school_id?['school']:[],USER.class_id?['class']:[]);
@@ -509,7 +511,7 @@ legend('ic-avoid',[[SPR.gap,'провалля'],[SPR.icicle,'бурульки'],
 let RUN=null;
 function startGame(){AU.init();RUN=null;if(API)fetch(API+'/start.php',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.run==='string')RUN=d.run}).catch(()=>{});resetRun();game='play';startBanner=1.3;hideAll();cv.focus({preventScroll:true})}
 let afterName=false;
-function requestPlay(){AU.init();if(name||guest)startGame();else{afterName=true;if(USER.nick&&!$('name-in').value)$('name-in').value=USER.nick;$('name-sub').textContent=USER.nick?'nz.ua пропонує нік — можеш змінити.':'Тільки нік — без імені та прізвища.';show('name');setTimeout(()=>$('name-in').focus(),50)}}
+function requestPlay(){AU.init();if(name||guest)startGame();else{afterName=true;if(USER.nick&&!$('name-in').value)$('name-in').value=USER.nick;$('name-sub').textContent=guestsOff()?'У рейтинг потрапляють лише користувачі nz.ua — увійди на сайт, щоб результат зберігся.':USER.nick?'nz.ua пропонує нік — можеш змінити.':'Тільки нік — без імені та прізвища.';show('name');setTimeout(()=>$('name-in').focus(),50)}}
 function pause(){if(game!=='play')return;game='pause';keys.l=keys.r=keys.j=keys.d=false;show('pause')}
 function resume(){if(game!=='pause')return;game='play';hideAll();cv.focus({preventScroll:true})}
 let helpFrom='menu';
@@ -528,8 +530,9 @@ async function gameOver(){
   const nb=$('go-newb');nb.textContent='';st.newB.forEach(id=>{const b=BADGES.find(x=>x.id===id);const ch=document.createElement('span');ch.className='chip';ch.append(iconImg(b.ic(),2));ch.append(b.n);nb.append(ch)});nb.parentElement.hidden=!st.newB.length;
   $('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA');$('share-box').hidden=true;
   setTimeout(()=>show('over'),650);
-  if(name&&!guest){const badgesArr=Object.keys(got);const res=await LB.submit({nick:name,score:sc,meters:st.pts.m,gifts:st.gifts,time:s,badges:badgesArr,pts:Object.assign({},st.pts)});
-    if(res&&res.error){$('go-best').textContent='Результат не збережено: '+({bad_nick:'нік не підходить, зміни його в меню',nick_short:'закороткий нік',too_often:'зачекай кілька секунд між іграми',limit:'забагато ігор з цієї мережі сьогодні',network:'немає з\'єднання з сервером'}[res.error]||'спробуй ще раз');return}
+  if(name&&!guest&&guestsOff()){$('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA')+' · щоб потрапити в рейтинг, увійди на nz.ua'}
+  else if(name&&!guest){const badgesArr=Object.keys(got);const res=await LB.submit({nick:name,score:sc,meters:st.pts.m,gifts:st.gifts,time:s,badges:badgesArr,pts:Object.assign({},st.pts)});
+    if(res&&res.error){$('go-best').textContent='Результат не збережено: '+({bad_nick:'нік не підходить, зміни його в меню',nick_short:'закороткий нік',too_often:'зачекай кілька секунд між іграми',limit:'забагато ігор з цієї мережі сьогодні',network:'немає з\'єднання з сервером',guests_off:'рейтинг лише для користувачів nz.ua — увійди на сайт'}[res.error]||'спробуй ще раз');return}
     const b=await LB.board('all');if(b&&b.me)$('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA')+' · місце в рейтингу: '+b.me.rank}
 }
 let rankBack=null,rankScope='all';
