@@ -89,7 +89,7 @@ const DR={
   sleighFly(g,x,y,t,santa){// x,y — лівий верх саней
     DR.reindeer(g,x+34,y-2,t,false);DR.reindeer(g,x+50,y-4,t,true);g.fillStyle='#c9a06a';g.fillRect(x+22,y+2,14,1);g.fillRect(x+38,y,14,1);
     if(santa)g.drawImage(santa,x+4,y-12);DR.sled(g,x,y,24)},
-  medal(g,x,y){g.fillStyle='#d8322f';g.fillRect(x+2,y,3,5);g.fillStyle='#1d3f8f';g.fillRect(x+7,y,3,5);g.fillStyle='#f4c430';g.fillRect(x+1,y+5,10,7);g.fillRect(x+2,y+4,8,9);g.fillStyle='#c62828';g.font='4px "Press Start 2P", monospace';g.textBaseline='top';g.fillText('x2',x+2,y+6)},
+  medal(g,x,y){g.fillStyle='#0057b7';g.fillRect(x+1,y,2,5);g.fillRect(x+7,y,2,5);g.fillStyle='#ffd500';g.fillRect(x+3,y,2,5);g.fillRect(x+9,y,2,5);g.fillStyle='#b8730c';g.fillRect(x+1,y+5,10,7);g.fillRect(x+2,y+4,8,9);g.fillStyle='#e8a317';g.fillRect(x+2,y+6,8,5);g.fillRect(x+3,y+5,6,7);g.fillStyle='#c62828';g.font='4px "Press Start 2P", monospace';g.textBaseline='top';g.fillText('x2',x+2,y+6)},
   sledIcon(g,x,y,t){DR.reindeer(g,x+9,y+1,t,true);DR.sled(g,x,y+5,9)}
 };
 

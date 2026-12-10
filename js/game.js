@@ -95,12 +95,12 @@ function street(x,w){
 function building(x,w,y,o){
   o=o||{};const m=meters();const b={x,y,w,h:H-y+60,kind:'roof',col:pick(FACADES),lights:rng()<.45,seed:RI(1,9999),school:!o.noSchool&&rng()<.14?RI(1,150):0};world.solids.push(b);
   let used=false,blocked=false;
-  if(!o.bare&&w>=86&&rng()<.38){const kind=w>=110?pick(['billboard','dooh','citylight','shelter']):pick(['citylight','shelter']);const d=CAR[kind];const cx=x+R(8,w-d.w-8);const tp=carrier(kind,cx,y);used=true;blocked=kind==='citylight';
+  if(!o.bare&&w>=86&&y>=86&&rng()<.38){const kind=w>=110?pick(['billboard','dooh','citylight','shelter']):pick(['citylight','shelter']);const d=CAR[kind];const cx=x+R(8,w-d.w-8);const tp=carrier(kind,cx,y);used=true;blocked=kind==='citylight';
     if(rng()<.3+.1*diff())addItem(pick(['book','calc','globe']),cx+d.w/2-5,tp-18);else for(let gx=cx+6;gx<cx+d.w-10;gx+=16)addItem('gift',gx,tp-16)}
   else if(rng()<.6){const n=RI(2,4),sx=x+w/2-n*8;for(let i=0;i<n;i++)addItem('gift',sx+i*16,y-14)}
   if(!o.bare&&w>=60&&rng()<.38){const cxp=x+R(6,w-16);const ch={x:cxp,y:y-14,w:10,h:14,kind:'chim',black:m>150&&rng()<.45,off:rng()*3.6};world.solids.push(ch);world.chims.push(ch);blocked=true}
   if(!o.bare&&!used&&m>120&&w>=80&&rng()<.12){const fx=x+w/2-10;world.fans.push({x:fx,y:y-8});addItem(pick(['book','calc','globe']),fx+5,y-104);blocked=true}
-  if(!o.bare&&!used&&!blocked&&m>50&&w>=70&&rng()<.22){const bh=RI(16,26);world.solids.push({x:x+R(20,w-38),y:y-bh,w:18,h:bh,kind:'books'});blocked=true}
+  if(!o.bare&&!used&&!blocked&&m>50&&w>=70&&y>=80&&rng()<.22){const bh=RI(16,26);world.solids.push({x:x+R(20,w-38),y:y-bh,w:18,h:bh,kind:'books'});blocked=true}
   if(!o.bare&&!blocked&&w>=96&&rng()<.28+.35*diff())groundEnemy(x+4,x+w-4,y);
   if(!o.bare&&rng()<.25+.2*diff())flyer(x+w/2,y);
   if(rng()<.035+.02*diff())addItem('star',x+w/2-5,y-92);
@@ -140,7 +140,10 @@ function puzzle(){// вулиця, ящик-подарунок і висока �
   addItem(pick(['book','calc','globe']),x+w+20,ty-18);addItem(pick(['book','calc','globe']),x+w+44,ty-18);for(let i=0;i<3;i++)addItem('gift',x+w+70+i*16,ty-14);
   placeSign(x,w,GROUND);world.genX=x+w+tw;world.lastY=ty;world.lastPuzzle=world.genX;
 }
-function gen(){
+function fixItems(){for(const it of world.items){if(it.ok)continue;it.ok=true;
+  for(const s of world.solids){if(s.kind==='street'||s.kind==='roof'||!ov(it,s))continue;if(s.kind==='chim')it.x=s.x+s.w+4;else it.y=Math.max(26,s.y-14)}}}
+function gen(){genSeg();fixItems()}
+function genSeg(){
   const prevY=world.lastY,m=meters();
   if(m>400&&world.genX-world.lastPuzzle>4500&&rng()<.22){puzzle();return}
   if(rng()<.26){const gap=makeGap(prevY,GROUND),x=world.genX+gap,w=RI(230,380);street(x,w);world.genX=x+w;world.lastY=GROUND;return}
@@ -336,7 +339,7 @@ function animFx(dt){
   if(world)for(const s of world.smoke){s.x+=s.vx*dt;s.y+=s.vy*dt;s.r+=dt*4;s.l-=dt}
   for(const q of fx){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=40*dt;q.l-=dt}for(let i=fx.length;i--;)if(fx[i].l<=0)fx.splice(i,1);
   if(Math.random()<dt*.4){const x=R2(30,W-30),y=R2(20,80),c=['#ff5a4e','#ffd24a','#5be37a','#5ab4ff','#ff8ad8'][Math.floor(Math.random()*5)];for(let i=0;i<22;i++){const a=i/22*Math.PI*2,v=R2(25,40);fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:R2(.8,1.3),c})}}
-  if(!sky.on&&Math.random()<dt/18){sky.on=true;sky.x=W+30;sky.y=R2(24,44)}if(sky.on){sky.x-=38*dt;if(sky.x<-90)sky.on=false}
+  if(!sky.on&&Math.random()<dt/18){sky.on=true;sky.x=-50;sky.y=R2(24,44)}if(sky.on){sky.x+=38*dt;if(sky.x>W+20)sky.on=false}
   if(shake>0)shake-=dt;
 }
 const sky={on:false,x:0,y:0};
@@ -539,10 +542,10 @@ function openBadges(){const g=$('bd-grid');g.textContent='';let n=0;BADGES.forEa
 let badgesBack='start';
 function shareText(){return(CONFIG.shareText||'').replace('{score}',lastScore.toLocaleString('uk-UA'))}
 async function share(){const url=CONFIG.shareUrl||location.href,text=shareText();
-  if(navigator.share){try{await navigator.share({title:'Санта над містом',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  const box=$('share-box');box.hidden=!box.hidden;const enc=encodeURIComponent;
+  const box=$('share-box');box.hidden=!box.hidden;$('sh-more').hidden=!navigator.share;const enc=encodeURIComponent;
   $('sh-fb').href='https://www.facebook.com/sharer/sharer.php?u='+enc(url);$('sh-tg').href='https://t.me/share/url?url='+enc(url)+'&text='+enc(text);
   $('sh-vb').href='viber://forward?text='+enc(text+' '+url);$('sh-wa').href='https://wa.me/?text='+enc(text+' '+url);$('sh-x').href='https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url)}
+$('sh-more').onclick=async()=>{try{await navigator.share({title:'Санта над містом',text:shareText(),url:CONFIG.shareUrl||location.href})}catch(e){}};
 $('sh-copy').onclick=async()=>{const v=shareText()+' '+(CONFIG.shareUrl||location.href);try{await navigator.clipboard.writeText(v);$('sh-copy').textContent='Скопійовано!'}catch(e){$('sh-copy').textContent='Не вдалося'}setTimeout(()=>$('sh-copy').textContent='Копіювати',1800)};
 
 $('btn-play').onclick=requestPlay;
