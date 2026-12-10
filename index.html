@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Санта над містом</title>
+<meta name="claude:search" content="Новорічна піксельна гра-платформер у браузері: Санта бігає нічними дахами міст України повз їхні пам'ятки та рекламні щити, збирає подарунки, книжки, калькулятори й глобуси, стрибає на злих Двійок і сніговиків. Керування стрілками на ПК та екранними кнопками на телефоні, три життя, значки й рейтинг. Схоже на Super Mario у зимовому місті.">
+<meta name="description" content="Новорічна гра nz.ua: допоможи Санті пробігти дахами міст України та збери всі подарунки!">
+<meta property="og:title" content="Санта над містом — новорічна гра nz.ua">
+<meta property="og:description" content="Біжи дахами міст України, збирай подарунки та шкільне приладдя, перемагай злих Двійок!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: святкова нічна аркада, тепла й весела, для школярів
+   IDEA: зимова ніч над містами України, де рекламні щити — це платформи
+   PICTURE: сама гра в піксельній рамці на весь екран
+   COLOUR and TYPE: глибока ніч #0d0f1a, різдвяний червоний, золото гірлянд; Press Start 2P + Rubik
+   LAYOUT: верхня панель, гра 16:9 по центру, картки-оверлеї поверх гри */
+:root{color-scheme:dark;--bg:#0d0f1a;--ink:#f3f1ea;--acc:#e0352b;--gold:#f4b400;--ff:Rubik,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--ff);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(2vw,10px);height:46px;flex:none;border-bottom:1px solid #1d2132}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;white-space:nowrap;overflow:hidden}
+.brand img{height:24px;width:auto;display:block}
+.brand .t{font:800 17px var(--ff)}.brand .t i{font-style:normal;color:var(--acc)}
+.brand span{color:#9aa0b8;font-size:15px}
+.nav{display:flex;gap:2px;align-items:center;flex:none}
+.nav button{background:none;border:0;color:#d9dbe6;font-size:14px;padding:8px 10px;border-radius:999px;min-height:36px}
+.nav button:hover,.nav button:focus-visible{background:#1d2132;outline:none}
+@media (max-width:720px){.brand span,.nav .wide{display:none}}
+@media (max-height:460px){.top{height:36px}.nav button{min-height:30px;padding:4px 8px;font-size:13px}.brand img{height:20px}}
+</style>
+<header class="top">
+  <a class="brand" id="logo-a" target="_top"><img id="logo" alt="nz.ua"><b class="t" id="logo-t" hidden><i>nz</i>.ua</b><span>Санта над містом</span></a>
+  <nav class="nav">
+    <button id="nav-rank">Рейтинг</button>
+    <button id="nav-badges" class="wide">Мої значки</button>
+    <button id="nav-new" class="wide">↻ Нова гра</button>
+    <button id="nav-help">Як грати</button>
+    <button id="nav-sound">Звук: увімк.</button>
+    <button id="nav-fs" title="На весь екран">⛶</button>
+    <claude-share></claude-share>
+  </nav>
+</header>
+
+<style>
+#stage{flex:1;display:grid;place-items:center;padding:8px;min-height:0}
+#frame{position:relative;border-radius:10px;overflow:hidden;background:#0a0c16;box-shadow:0 0 0 1px #20263a,0 18px 60px rgba(0,0,0,.6)}
+#frame:fullscreen{border-radius:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;outline:none}
+@media (max-height:460px){#stage{padding:2px}}
+#toast{position:absolute;left:50%;top:12%;transform:translate(-50%,-20px);opacity:0;transition:.3s;z-index:6;background:#fff;color:#18151c;border-radius:14px;padding:8px 14px 8px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:none;font-size:13px}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast img{height:30px;image-rendering:pixelated}
+#toast small{display:block;color:var(--acc);font-weight:600;font-size:11px}
+</style>
+<main id="stage">
+<div id="frame">
+  <canvas id="cv" tabindex="0" aria-label="Ігрове поле"></canvas>
+  <div id="toast" role="status"></div>
+
+<style>
+#touch{position:absolute;inset:0;pointer-events:none;display:none;z-index:3}
+body.is-touch.playing #touch{display:block}
+.tb{position:absolute;pointer-events:auto;width:clamp(48px,11%,70px);aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,24,40,.25);color:#fff;font:700 clamp(18px,3.4vw,26px) var(--ff);display:grid;place-items:center;touch-action:none;-webkit-touch-callout:none}
+.tb.on{background:rgba(224,53,43,.75);border-color:#fff}
+#t-left{left:2.5%;bottom:5%}#t-right{left:calc(4.5% + clamp(48px,11%,70px));bottom:5%}
+#t-jump{right:2.5%;bottom:5%;width:clamp(60px,14%,86px);font-size:clamp(11px,2vw,14px)}
+#t-pause{right:2%;top:13%;width:38px;font-size:14px}
+</style>
+  <div id="touch" aria-hidden="true">
+    <div class="tb" id="t-left">◀</div><div class="tb" id="t-right">▶</div>
+    <div class="tb" id="t-jump">Стрибок</div><div class="tb" id="t-pause">II</div>
+  </div>
+
+<style>
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,10,20,.5);padding:10px;z-index:5}
+.ov.show{display:flex}
+.card{background:#fff;color:#18151c;border-radius:18px;width:min(540px,100%);max-height:100%;overflow:auto;padding:16px 18px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.55);font-size:14px;line-height:1.4}
+.eyebrow{color:var(--acc);font-weight:600;font-size:13px}
+.card h1{font:800 clamp(22px,3.4vw,32px)/1.05 var(--ff);margin:4px 0 6px;text-wrap:balance}
+.card h2{font:800 22px/1.1 var(--ff);margin:2px 0 10px}
+.sub{color:#5d5863;margin:0 0 10px}
+.keys{background:#f3f1ee;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;text-align:left;margin-bottom:8px}
+.keys .ic{flex:none;width:26px;height:26px;border-radius:7px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px}
+kbd{font:600 12px var(--ff);background:#fff;border:1px solid #d8d4cf;border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.mob{display:none}body.is-touch .mob{display:inline}body.is-touch .desk{display:none}
+.box{border-radius:12px;padding:8px 8px 10px;margin-bottom:8px}
+.box b.t{display:block;font-size:12px;font-weight:800;margin-bottom:6px}
+.collect{background:#ffe7e1}.collect b.t{color:var(--acc)}
+.enemy{background:#e8f0ff}.enemy b.t{color:#1d3f8f}
+.avoid{background:#17141c;color:#fff}.avoid b.t{color:#ff7a6e}
+.icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 4px}.avoid .icons{grid-template-columns:repeat(4,minmax(0,1fr))}
+.icons div{font-size:12px;line-height:1.2}
+.icons img{height:22px;max-width:44px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 3px}
+.icons em{display:block;font-style:normal;font-weight:800;font-size:13px}
+.fine{color:#77727c;font-size:12px;margin:6px 0 10px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card>.row:not([hidden]){position:sticky;bottom:-16px;background:#fff;padding:8px 0 4px;margin-bottom:-4px}
+.btn{border:0;border-radius:999px;padding:10px 20px;font:600 15px var(--ff);min-height:44px;background:#18151c;color:#fff}
+.btn.primary{background:var(--acc);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--acc)}
+.btn.ghost{background:#e9e6e2;color:#18151c}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.who{font-size:12px;color:#77727c;margin-top:8px}
+.who a{color:#18151c;cursor:pointer;text-decoration:underline}
+.card input{width:100%;font:16px var(--ff);padding:11px 14px;border:2px solid #ddd8d2;border-radius:12px;margin:6px 0 4px;text-align:center}
+.card input:focus{outline:none;border-color:var(--acc)}
+.err{color:var(--acc);font-size:12px;min-height:18px;margin-bottom:6px}
+.x{position:sticky;top:0;float:right;margin:-6px -8px 0 0;width:34px;height:34px;border-radius:50%;border:0;background:#f0eeeb;font-size:18px;z-index:1}
+@media (max-height:520px){.card{padding:10px 14px;font-size:13px;width:min(600px,100%)}.card h1{font-size:22px;margin:0 0 4px}#ov-start .sub,#ov-start .fine{display:none}.keys{padding:6px 10px;margin-bottom:6px;font-size:12px}.box{padding:6px;margin-bottom:6px}.icons{grid-template-columns:repeat(6,minmax(0,1fr))}.icons div{font-size:11px}.icons img{height:18px}.btn{min-height:38px;padding:7px 16px}.card>.row:not([hidden]){bottom:-10px}}
+</style>
+  <div class="ov show" id="ov-start">
+    <div class="card">
+      <div class="eyebrow">Новорічна гра nz.ua</div>
+      <h1>Санта над містом</h1>
+      <p class="sub">Біжи дахами міст України, збирай подарунки та шкільне приладдя, перемагай злих Двійок.</p>
+      <div class="keys"><span class="ic">▲</span><span class="desk"><b>Стрибок</b> — <kbd>Пробіл</kbd> або <kbd>↑</kbd>, рух <kbd>←</kbd> <kbd>→</kbd>. Утримуй — вище, ще раз у повітрі — <b>подвійний стрибок</b>.</span><span class="mob">Кнопки <b>◀ ▶</b> — рух, <b>«Стрибок»</b> — стрибок. Утримуй — вище, ще раз у повітрі — <b>подвійний стрибок</b>.</span></div>
+      <div class="box collect"><b class="t">Збирай</b><div class="icons" id="ic-collect"></div></div>
+      <div class="box enemy"><b class="t">Стрибай зверху на ворогів</b><div class="icons" id="ic-enemy"></div></div>
+      <div class="box avoid"><b class="t">Уникай — забирають життя (вороги теж, якщо торкнутися збоку)</b><div class="icons" id="ic-avoid"></div></div>
+      <div class="fine">Білий пар із труб підкидає вгору, подарунок-пружина — ще вище. Ящик-подарунок можна штовхати. Щодня — нова траса.</div>
+      <div class="row" id="start-btns">
+        <button class="btn primary" id="btn-play">Грати</button>
+        <button class="btn" data-open="rank">Рейтинг</button>
+        <button class="btn ghost" data-open="badges">Значки</button>
+      </div>
+      <div class="row" id="help-btns" hidden><button class="btn primary" id="btn-help-ok">Зрозуміло</button></div>
+      <div class="who" id="who"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ov-name">
+    <div class="card">
+      <button class="x" data-close aria-label="Закрити">×</button>
+      <div class="eyebrow">Перед стартом</div>
+      <h2>Як тебе записати в рейтинг?</h2>
+      <p class="sub" id="name-sub">Тільки нік — без імені та прізвища.</p>
+      <form id="name-form"><input id="name-in" maxlength="16" placeholder="Твій нік" autocomplete="off"><div class="err" id="name-err"></div>
+      <div class="row"><button class="btn primary" type="submit">Грати з ніком</button><button class="btn ghost" type="button" id="btn-guest">Грати без ніку</button></div></form>
+    </div>
+  </div>
+
+  <div class="ov" id="ov-pause">
+    <div class="card">
+      <div class="eyebrow">Пауза</div>
+      <h2>Санта відпочиває</h2>
+      <div class="row" style="flex-direction:column;align-items:center;position:static">
+        <button class="btn primary" id="btn-resume">Повернутися до гри</button>
+        <button class="btn" id="btn-restart">Почати знову</button>
+        <button class="btn ghost" id="btn-quit">Завершити гру</button>
+      </div>
+    </div>
+  </div>
+
+<style>
+.score{font:800 clamp(40px,7vw,58px)/1 var(--ff);color:var(--acc);margin:2px 0 4px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.tile{background:#f3f1ee;border-radius:12px;padding:8px 6px;text-align:left}
+.tile b{display:block;font-size:20px;line-height:1.1}
+.tile span{font-size:11px;color:#6b6670}
+.tile.hi{background:var(--acc);color:#fff}.tile.hi span{color:#ffe1dc}
+.bars{background:#f3f1ee;border-radius:12px;padding:10px 12px;text-align:left;margin-bottom:8px}
+.bars b.t{font-size:12px;display:block;margin-bottom:4px}
+.bar{display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:8px;align-items:center;font-size:12px;margin:3px 0}
+.bar i{display:block;height:7px;border-radius:9px;background:#dcd8d3;overflow:hidden}
+.bar i s{display:block;height:100%;background:var(--acc);text-decoration:none}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.fact{background:#17141c;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.fact b{color:var(--gold);display:block;font-size:13px;margin-bottom:2px}
+.newb{background:#fff6d6;border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.newb b{display:block;font-size:12px;margin-bottom:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border-radius:999px;padding:3px 10px 3px 4px;margin:2px;font-size:12px;font-weight:600}
+.chip img{height:18px;image-rendering:pixelated}
+#share-box{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+#share-box a,#share-box button{border:0;border-radius:999px;padding:8px 14px;font:600 13px var(--ff);color:#fff;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+#sh-fb{background:#1877f2}#sh-tg{background:#229ed9}#sh-vb{background:#7360f2}#sh-wa{background:#25d366}#sh-x{background:#18151c}#sh-copy{background:#6b6670}
+@media (max-width:480px){.icons{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+  <div class="ov" id="ov-over">
+    <div class="card">
+      <div class="eyebrow">Кінець гри</div>
+      <h2 style="margin-bottom:0">Твій результат</h2>
+      <div class="score" id="go-score">0</div>
+      <div class="fine" id="go-best" style="margin:0"></div>
+      <div class="fine" id="go-city" style="margin:2px 0 0"></div>
+      <div class="tiles">
+        <div class="tile hi"><b id="go-gifts">0</b><span>подарунків</span></div>
+        <div class="tile"><b id="go-m">0</b><span>метрів шляху</span></div>
+        <div class="tile"><b id="go-time">0:00</b><span>час гри</span></div>
+        <div class="tile"><b id="go-kills">0</b><span>ворогів переможено</span></div>
+      </div>
+      <div class="newb" hidden><b>Нові значки</b><div id="go-newb"></div></div>
+      <div class="bars"><b class="t">Звідки бали</b><div id="go-bars"></div></div>
+      <div class="fact"><b>Цікавий факт</b><span id="go-fact"></span></div>
+      <div class="row">
+        <button class="btn primary" id="btn-again">Зіграти ще раз</button>
+        <button class="btn" id="btn-share">Поділитися</button>
+        <button class="btn ghost" data-open="rank">Рейтинг</button>
+      </div>
+      <div id="share-box" hidden>
+        <a id="sh-fb" target="_blank" rel="noopener">Facebook</a><a id="sh-tg" target="_blank" rel="noopener">Telegram</a><a id="sh-vb" target="_blank" rel="noopener">Viber</a><a id="sh-wa" target="_blank" rel="noopener">WhatsApp</a><a id="sh-x" target="_blank" rel="noopener">X</a><button id="sh-copy" type="button">Копіювати</button>
+      </div>
+    </div>
+  </div>
+
+<style>
+.tabs{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:-2px 0 10px}
+.tabs button{border:0;background:#f0eeeb;border-radius:999px;padding:6px 12px;font:600 13px var(--ff);color:#18151c;min-height:34px}
+.tabs button.on{background:var(--acc);color:#fff}
+.rk{list-style:none;margin:0;padding:0;text-align:left}
+.rk li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:6px 8px;border-bottom:1px solid #eeebe7;font-size:14px}
+.rk li>span{width:24px;height:24px;border-radius:6px;background:#eeebe7;display:grid;place-items:center;font-size:11px;font-weight:700}
+.rk li:nth-child(-n+3)>span{background:var(--acc);color:#fff}
+.rk li b{font-variant-numeric:tabular-nums}
+.rk li.me{background:#ffe7e1;border-radius:10px;border:0}
+.rk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .nm small{display:block;color:#8a858f;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;text-align:center}
+.bd{background:#fff6d6;border-radius:12px;padding:8px 6px;font-size:11px;line-height:1.25}
+.bd img{height:30px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+.bd b{display:block;font-size:12px;margin-bottom:2px}
+.bd span{color:#6b6670}
+.bd.off{background:#f0eeeb}.bd.off img{filter:grayscale(1) opacity(.35)}.bd.off b{color:#8a858f}
+</style>
+  <div class="ov" id="ov-rank">
+    <div class="card">
+      <button class="x" data-close aria-label="Закрити">×</button>
+      <div class="eyebrow">Рейтинг</div>
+      <h2>Найкращі Санти</h2>
+      <div class="tabs" id="rk-tabs"></div>
+      <ol class="rk" id="rk-list"></ol>
+      <div class="fine" id="rk-note"></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ov-badges">
+    <div class="card">
+      <button class="x" data-close aria-label="Закрити">×</button>
+      <div class="eyebrow">Тільки для тебе</div>
+      <h2>Мої значки</h2>
+      <div class="fine" id="bd-count" style="margin-top:-6px"></div>
+      <div class="bgrid" id="bd-grid"></div>
+    </div>
+  </div>
+
+<style>
+#rotate{position:absolute;inset:0;z-index:9;display:none;background:#0d0f1a;color:#fff;text-align:center;place-items:center;padding:20px;font-size:16px}
+@media (orientation:portrait){body.is-touch.playing #rotate{display:grid}}
+#rotate b{display:block;font-size:20px;margin-bottom:6px}
+</style>
+  <div id="rotate"><div><b>Поверніть телефон</b>Грати зручніше горизонтально</div></div>
+</div>
+</main>
+</div>
+<script src="config.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
