@@ -52,9 +52,9 @@ const DR={
     for(let i=4;i<w-4;i+=8){g.fillRect(x+i,y-1,6,3)}g.globalAlpha=1},
   icePlat(g,x,y,w){g.fillStyle='#8cc8f0';g.fillRect(x,y,w,4);g.fillStyle='#cdeeff';g.fillRect(x+1,y,w-2,2);
     for(let i=1;i<w-1;i+=4){const hh=2+((i*7)%5);g.fillStyle='#cdeeff';g.fillRect(x+i,y+4,2,hh);g.fillRect(x+i,y+4+hh,1,1)}},
-  spring(g,x,y,k){// k 0..1 стиснення
-    const coil=Math.round(6-4*k);g.fillStyle='#c9d2e2';for(let i=0;i<coil;i+=2)g.fillRect(x+3,y+10+i-coil+6,8,1);
-    const by=y+(6-coil);g.fillStyle='#d8322f';g.fillRect(x,by,14,8);g.fillStyle='#f4c430';g.fillRect(x+6,by,2,8);g.fillRect(x,by+3,14,2);g.fillRect(x+4,by-2,2,2);g.fillRect(x+8,by-2,2,2)},
+  spring(g,x,y,k,w){// k 0..1 стиснення, w — ширина
+    w=w||14;const coil=Math.round(6-4*k),cx=x+Math.floor(w/2)-1;g.fillStyle='#c9d2e2';for(let i=0;i<coil;i+=2)g.fillRect(x+3,y+10+i-coil+6,w-6,1);
+    const by=y+(6-coil);g.fillStyle='#d8322f';g.fillRect(x,by,w,8);g.fillStyle='#f4c430';g.fillRect(cx,by,2,8);g.fillRect(x,by+3,w,2);g.fillRect(cx-3,by-2,2,2);g.fillRect(cx+3,by-2,2,2);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(x+1,by+1,3,1)},
   fan(g,x,y,t){g.fillStyle='#4a4f5a';g.fillRect(x,y+2,20,6);g.fillStyle='#8e93a3';g.fillRect(x,y+1,20,2);
     const f=Math.floor(t*20)%2;g.fillStyle='#cfd6e2';if(f){g.fillRect(x+3,y,6,1);g.fillRect(x+11,y,6,1)}else{g.fillRect(x+6,y,8,1)}
     g.fillStyle='rgba(205,238,255,.35)';for(let i=0;i<5;i++){const yy=y-((t*90+i*22)%96);g.fillRect(x+3+((i*5)%14),yy,1,5)}},

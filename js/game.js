@@ -124,10 +124,12 @@ function makeGap(prevY,ny){
 }
 function tallStep(prevY){// висока будівля: ліфт-гірлянда або подарунок-пружина
   const ny=Math.max(48,prevY-RI(84,110));
-  if(rng()<.5){const g=52,x0=world.genX;world.movers.push({kind:'lift',x:x0+11,y:prevY,w:30,h:4,a:ny,b:prevY,vx:0,vy:-36,dx:0,dy:0,on:true});
-    const x=x0+g,w=RI(80,140);building(x,w,ny,{noSchool:true});world.genX=x+w;return ny}
-  const L=world.last;if(L){world.springs.push({x:L.x+L.w-22,y:L.y-10,k:0})}
-  const x=world.genX+RI(8,16),w=RI(80,140);building(x,w,ny);world.genX=x+w;return ny;
+  if(rng()<.5){const g=52,x0=world.genX;world.movers.push({kind:'lift',x:x0+3,y:prevY,w:46,h:4,a:ny,b:prevY,vx:0,vy:-40,dx:0,dy:0,on:true,wait:0});
+    const x=x0+g,w=RI(80,140);building(x,w,ny,{bare:true,noSchool:true});world.genX=x+w;return ny}
+  // окремий чистий дах із пружиною за 50 px до стіни, висока будівля впритул — без провалля, промахнутися не страшно
+  const gap=gapW(0),bx=world.genX+gap,bw=RI(100,130);gapItems(world.genX,bx,prevY,prevY);building(bx,bw,prevY,{bare:true,noSchool:true});
+  world.springs.push({x:bx+bw-56,y:prevY-10,w:24,k:0});decor('hint',bx+bw-64,prevY-34,{txt:'Пружина ↑'});
+  const x=bx+bw,w=RI(90,140);building(x,w,ny,{bare:true});addItem(pick(['book','calc','globe']),x+24,ny-18);world.genX=x+w;return ny;
 }
 function puzzle(){// вулиця, ящик-подарунок і висока школа: штовхни ящик, щоб застрибнути
   const prevY=world.lastY,gap=gapW(prevY-GROUND),x=world.genX+gap,w=300;gapItems(world.genX,x,prevY,GROUND);
@@ -226,7 +228,7 @@ function update(dt){
   // рухомі платформи
   for(const m of world.movers){const px=m.x,py=m.y;
     if(m.kind==='sled'){m.x+=m.vx*dt;if(m.x<m.a){m.x=m.a;m.vx*=-1}if(m.x>m.b){m.x=m.b;m.vx*=-1}}
-    else if(m.kind==='lift'){m.y+=m.vy*dt;if(m.y<m.a){m.y=m.a;m.vy*=-1}if(m.y>m.b){m.y=m.b;m.vy*=-1}}
+    else if(m.kind==='lift'){if(m.wait>0)m.wait-=dt;else{m.y+=m.vy*dt;if(m.y<m.a){m.y=m.a;m.vy*=-1;m.wait=1.2}if(m.y>m.b){m.y=m.b;m.vy*=-1;m.wait=1.2}}}
     else{// хмаринка / крижана платформа
       if(m.s===1){m.tm-=dt;if(m.tm<=0){m.s=2;m.tm=m.kind==='cloud'?3:4;m.on=false}}
       else if(m.s===2){if(m.kind==='ice'){m.vy+=PH.G*dt;m.y+=m.vy*dt}m.tm-=dt;if(m.tm<=0){m.s=0;m.on=true;m.x=m.ox;m.y=m.oy;m.vy=0}}}
@@ -269,7 +271,7 @@ function walkUpdate(dt){
   if(p.on){p.coy=PH.COYOTE;p.jumps=1}else p.coy-=dt;
   if(p.buf>0){if(p.on||p.coy>0){p.vy=-PH.JUMP;p.coy=0;p.buf=0;p.on=false;AU.sfx('jump')}
     else if(p.jumps>0){p.vy=-PH.JUMP2;p.jumps=0;p.buf=0;prog.dj++;AU.sfx('jump2');burst(p.x+5,p.y+16,'#fff',6)}else p.buf-=dt}
-  p.vy+=PH.G*(p.vy<0&&!keys.j?PH.CUT:1)*dt;p.vy=Math.min(p.vy,PH.MAXFALL);
+  p.vy+=PH.G*(p.vy<0&&!keys.j&&!p.boost?PH.CUT:1)*dt;if(p.vy>=0)p.boost=false;p.vy=Math.min(p.vy,PH.MAXFALL);
   const near=world.solids.filter(s=>s.x<p.x+70&&s.x+s.w>p.x-70);
   p.x+=p.vx*dt;
   for(const s of near)if(ov(p,s)){
@@ -326,12 +328,13 @@ function hazardsUpdate(dt){const p=P;
 }
 function mechUpdate(dt){const p=P,pb=p.y+p.h;
   for(const s of world.springs){if(s.k>0)s.k=Math.max(0,s.k-dt*4);
-    if(p.fly<=0&&p.vy>0&&p.x+p.w>s.x&&p.x<s.x+14&&pb>=s.y&&pb<=s.y+8){p.vy=-560;p.jumps=1;p.on=false;s.k=1;AU.sfx('spring');burst(s.x+7,s.y,'#f4c430',8)}}
+    // спрацьовує, коли наступаєш, забігаєш або падаєш на пружину; висота не залежить від утримання кнопки
+    if(p.fly<=0&&p.vy>=0&&p.x+p.w>s.x+1&&p.x<s.x+(s.w||14)-1&&pb>=s.y-7&&pb<=s.y+12){p.y=Math.min(p.y,s.y-6-p.h);p.vy=-560;p.boost=true;p.jumps=1;p.on=false;s.k=1;AU.sfx('spring');burst(s.x+(s.w||14)/2,s.y-6,'#f4c430',8)}}
   for(const f of world.fans){if(p.fly<=0&&p.x+p.w>f.x+2&&p.x<f.x+18&&p.y+p.h<f.y+2&&p.y+p.h>f.y-100){p.vy=Math.max(p.vy-1900*dt,-220);p.on=false}}
   for(const c of world.chims){const ph=(t+c.off)%3.6;c.warn=c.black&&ph>1.5&&ph<2.4;c.emit=c.black?(ph>=2.4):(ph<1.3);
     if(c.emit&&Math.random()<.5)world.smoke.push({x:c.x+5+R2(-2,2),y:c.y-2,vx:R2(-6,6),vy:c.black?-50:-70,l:1.1,r:2,c:c.black?'#24242c':'#eef2f8'});
     else if(!c.emit&&Math.random()<.04)world.smoke.push({x:c.x+5,y:c.y-2,vx:R2(-3,3),vy:-18,l:1.4,r:1,c:'rgba(220,226,240,.5)'});
-    if(c.emit&&p.fly<=0&&p.x+p.w>c.x-3&&p.x<c.x+13&&p.y<c.y&&p.y+p.h>c.y-(c.black?54:72)){if(c.black)hurt(Math.sign(c.x-p.x)||1);else{p.vy=Math.min(p.vy,-360);p.on=false}}}
+    if(c.emit&&p.fly<=0&&p.x+p.w>c.x-3&&p.x<c.x+13&&p.y<c.y&&p.y+p.h>c.y-(c.black?54:72)){if(c.black)hurt(Math.sign(c.x-p.x)||1);else{p.vy=Math.min(p.vy,-360);p.boost=true;p.on=false}}}
 }
 function animFx(dt){
   for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=300*dt;q.l-=dt}for(let i=parts.length;i--;)if(parts[i].l<=0)parts.splice(i,1);
@@ -380,7 +383,7 @@ function drawDecor(d){const x=Math.round(d.x-cam.x);if(x<-80||x>W+30)return;cons
     case 'people':DR.people(ctx,x,gy,d.k);break;case 'didukh':DR.didukh(ctx,x,gy);break;case 'vertep':DR.vertep(ctx,x,gy,t);break;case 'carolers':DR.carolers(ctx,x,gy,t);break;
     case 'goodsnow':spr(SPR.goodSnow,x,gy-14,false);ctx.fillStyle='#7a4a24';ctx.fillRect(x+13,gy-16,1,14);ctx.fillStyle='#c99a3a';ctx.fillRect(x+11,gy-18,5,3);break;
     case 'sign':DR.sign(ctx,x,gy,d.name);break;
-    case 'hint':txt('Штовхни до стіни →',x-10,gy-4+Math.round(Math.sin(t*3)),5,'#ffd24a');break}}
+    case 'hint':txt(d.txt||'Штовхни до стіни →',x-10,gy-4+Math.round(Math.sin(t*3)),5,'#ffd24a');break}}
 function spr(c,x,y,flip){x=Math.round(x);y=Math.round(y);if(flip){ctx.save();ctx.translate(x+c.width,y);ctx.scale(-1,1);ctx.drawImage(c,0,0);ctx.restore()}else ctx.drawImage(c,x,y)}
 function txt(s,x,y,size,col,align){ctx.font=size+'px '+FONT;ctx.textAlign=align||'left';ctx.textBaseline='top';ctx.fillStyle='#000';ctx.fillText(s,x+1,y+1);ctx.fillStyle=col;ctx.fillText(s,x,y);ctx.textAlign='left'}
 function render(){
@@ -397,7 +400,7 @@ function render(){
   world.carriers.forEach(drawCarrier);
   for(const s of world.smoke){ctx.globalAlpha=Math.max(0,Math.min(1,s.l));ctx.fillStyle=s.c;const r=Math.round(s.r);ctx.fillRect(Math.round(s.x-cam.x-r/2),Math.round(s.y-r/2),r,r)}ctx.globalAlpha=1;
   for(const f of world.fans)DR.fan(ctx,Math.round(f.x-cam.x),f.y,t);
-  for(const s of world.springs)DR.spring(ctx,Math.round(s.x-cam.x),s.y-6,s.k);
+  for(const s of world.springs)DR.spring(ctx,Math.round(s.x-cam.x),s.y-6,s.k,s.w);
   for(const m of world.movers){const x=Math.round(m.x-cam.x),y=Math.round(m.y);if(x>W+40||x+m.w<-40)continue;
     if(m.kind==='sled')DR.sled(ctx,x,y,m.w);else if(m.kind==='lift')DR.lift(ctx,x,y,m.w,t);
     else if(m.kind==='cloud'){if(m.s!==2)DR.cloud(ctx,x,y,m.w,m.s===1?.4+.6*Math.abs(Math.sin(t*20)):1)}
