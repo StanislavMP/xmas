@@ -529,7 +529,7 @@ async function openRank(){rankBack=OVS.find(o=>$('ov-'+o).classList.contains('sh
   const d=await LB.board(rankScope)||{rows:[]};ol.textContent='';
   const row=(rank,e,me)=>{const li=document.createElement('li');if(me)li.className='me';const a=document.createElement('span');a.textContent=rank;const n=document.createElement('div');n.className='nm';n.textContent=String(e.nick||'Санта').slice(0,24);
     if(rankScope==='all'&&e.region_name){const r=document.createElement('small');r.textContent=String(e.region_name).slice(0,40);n.append(r)}const b=document.createElement('b');b.textContent=Number(e.score||0).toLocaleString('uk-UA');li.append(a,n,b);ol.append(li)};
-  if(!d.rows||!d.rows.length){const li=document.createElement('li');li.textContent='Поки порожньо — зіграй першим!';ol.append(li)}
+  if(!d.rows||!d.rows.length){const li=document.createElement('li');li.className='empty';li.textContent='Поки порожньо — зіграй першим!';ol.append(li)}
   (d.rows||[]).forEach((e,i)=>row(i+1,e,false));
   if(d.me&&d.me.rank>20)row(d.me.rank,{nick:name,region_name:USER.region_name,score:d.me.score},true);
   else if(d.me){const lis=ol.querySelectorAll('li');if(lis[d.me.rank-1])lis[d.me.rank-1].classList.add('me')}
@@ -554,6 +554,9 @@ $('btn-guest').onclick=()=>{guest=true;startGame()};
 $('btn-resume').onclick=resume;$('btn-restart').onclick=startGame;$('btn-quit').onclick=()=>gameOver();$('btn-again').onclick=startGame;$('btn-share').onclick=share;
 document.querySelectorAll('[data-open=rank]').forEach(b=>b.onclick=openRank);document.querySelectorAll('[data-open=badges]').forEach(b=>b.onclick=openBadges);
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{const id=b.closest('.ov').id;if(id==='ov-rank'&&rankBack)show(rankBack);else if(id==='ov-badges')show(badgesBack);else show(game==='over'?'over':game==='pause'?'pause':'start')});
+const navEl=$('nav');const closeMenu=()=>{navEl.classList.remove('open');$('nav-menu').setAttribute('aria-expanded','false')};
+$('nav-menu').onclick=e=>{e.stopPropagation();const o=navEl.classList.toggle('open');$('nav-menu').setAttribute('aria-expanded',String(o));if(o&&game==='play')pause()};
+navEl.addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&e.target.id!=='nav-menu')closeMenu()});document.addEventListener('click',e=>{if(!navEl.contains(e.target))closeMenu()});
 $('nav-rank').onclick=openRank;$('nav-new').onclick=requestPlay;$('nav-help').onclick=help;$('nav-badges').onclick=openBadges;
 const snd=()=>$('nav-sound').textContent='Звук: '+(AU.on?'увімк.':'вимк.');snd();$('nav-sound').onclick=()=>{AU.init();AU.setOn(!AU.on);snd()};
 const fsEl=frame.requestFullscreen||frame.webkitRequestFullscreen;if(!fsEl)$('nav-fs').hidden=true;
@@ -567,7 +570,7 @@ window.addEventListener('keydown',e=>{const k=KM[e.code];
 window.addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=false});
 window.addEventListener('blur',()=>{keys.l=keys.r=keys.j=keys.d=false;pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function bindTouch(id,on,off){const el=$(id);const down=e=>{e.preventDefault();el.classList.add('on');AU.init();on();try{el.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();el.classList.remove('on');off&&off()};
-  el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())}
+  el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);['touchstart','touchmove','touchend'].forEach(ev=>el.addEventListener(ev,e=>e.preventDefault(),{passive:false}));el.addEventListener('selectstart',e=>e.preventDefault());el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);el.addEventListener('contextmenu',e=>e.preventDefault())}
 bindTouch('t-left',()=>keys.l=true,()=>keys.l=false);bindTouch('t-right',()=>keys.r=true,()=>keys.r=false);
 bindTouch('t-jump',()=>{if(!keys.j)jumpPress();keys.j=true},()=>keys.j=false);bindTouch('t-pause',()=>pause());
 if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)document.body.classList.add('is-touch');
