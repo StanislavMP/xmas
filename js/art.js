@@ -20,6 +20,8 @@ const SPR={
   goodSnow:mk(SNOW,{K:'#1b1b22',H:'#d8322f'}),
   dvA:mk(DV),dvB:mk(DV.map((r,i)=>i===4?"RR.KKKKKRRRR":r)),
   onA:mk(ON),onB:mk(ON.slice(0,10).concat(["BBBBBBBBB","K.......K"])),
+  // ті самі Одиниці, що дивляться ліворуч (зрачки зліва)
+  onAL:mk(ON.map((r,i)=>i===3?"BBKWBKWB.":r)),onBL:mk(ON.slice(0,10).concat(["BBBBBBBBB","K.......K"]).map((r,i)=>i===3?"BBKWBKWB.":r)),
   inkA:mk(["....IIII......","..IIIIIIII.I..",".IIWKIIWKIII..","IIIIIIIIIIIII.","IIIIiiiiiIIIII",".I.III.III.II."]),
   inkB:mk(["..............","...IIIIIII....",".IIWKIIWKIIII.","IIIIIIIIIIIIII","IIIIiiiiiiIIII","II.IIII.III.II"]),
   alarmA:mk([".YY....YY...","YYY.KK.YYY..","..RRRRRRR...",".RRWWWWWRR..","RRWWWKWWWRR.","RRWWWKWWWRR.","RRWKWKKKWRR.","RRWWWWWWWRR.",".RRWWWWWRR..","..RRRRRRR...","..K.....K...",".KK.....KK.."]),

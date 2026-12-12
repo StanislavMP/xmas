@@ -417,7 +417,7 @@ function render(){
     switch(e.type){case 'snow':spr(f?SPR.snowA:SPR.snowB,x-1,e.y,e.vx>0);break;
       case 'thrower':spr(f?SPR.throwA:SPR.throwB,x-1,e.y,P.x>e.x);if(e.throwT>0){ctx.fillStyle='#fff';ctx.fillRect(Math.round(x+(P.x>e.x?12:-2)),Math.round(e.y+4),3,3)}break;
       case 'dv':spr(f?SPR.dvA:SPR.dvB,x,e.y,false);ctx.fillStyle='#fff';const wy=Math.round(e.y+3+(f?-1:1));ctx.fillRect(Math.round(x)-3,wy,3,2);ctx.fillRect(Math.round(x)+12,wy,3,2);break;
-      case 'on':spr(e.y<e.sy?SPR.onB:SPR.onA,x,e.y,false);break;
+      case 'on':{const air=e.y<e.sy,left=air?e.vx<0:P.x<e.x;spr(air?(left?SPR.onBL:SPR.onB):(left?SPR.onAL:SPR.onA),x,e.y,false)}break;
       case 'ink':spr(f?SPR.inkA:SPR.inkB,x,e.y,e.vx>0);break;
       case 'alarm':spr(f?SPR.alarmA:SPR.alarmB,x,e.y+(f?-1:0),false);break;
       case 'crow':spr(f?SPR.crowA:SPR.crowB,x,e.y,false);break}}
