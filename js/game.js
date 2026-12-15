@@ -555,7 +555,9 @@ function shareText(){return(CONFIG.shareText||'').replace('{score}',lastScore.to
 async function share(){const url=CONFIG.shareUrl||location.href,text=shareText();
   const box=$('share-box');box.hidden=!box.hidden;$('sh-more').hidden=!navigator.share;const enc=encodeURIComponent;
   $('sh-fb').href='https://www.facebook.com/sharer/sharer.php?u='+enc(url);$('sh-tg').href='https://t.me/share/url?url='+enc(url)+'&text='+enc(text);
-  $('sh-vb').href='viber://forward?text='+enc(text+' '+url);$('sh-wa').href='https://wa.me/?text='+enc(text+' '+url);$('sh-x').href='https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url)}
+  $('sh-vb').href='viber://forward?text='+enc(text+' '+url);$('sh-wa').href='https://wa.me/?text='+enc(text+' '+url);$('sh-x').href='https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url);
+  // показати кнопки: прокрутити картку донизу (на телефоні вони опиняються нижче видимої частини)
+  if(!box.hidden)requestAnimationFrame(()=>{const card=box.closest('.card'),smooth=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(card)card.scrollTo({top:card.scrollHeight,behavior:smooth?'smooth':'auto'});box.scrollIntoView({block:'nearest',behavior:smooth?'smooth':'auto'})})}
 $('sh-more').onclick=async()=>{try{await navigator.share({title:'Санта над містом',text:shareText(),url:CONFIG.shareUrl||location.href})}catch(e){}};
 $('sh-copy').onclick=async()=>{const v=shareText()+' '+(CONFIG.shareUrl||location.href);try{await navigator.clipboard.writeText(v);$('sh-copy').textContent='Скопійовано!'}catch(e){$('sh-copy').textContent='Не вдалося'}setTimeout(()=>$('sh-copy').textContent='Копіювати',1800)};
 
