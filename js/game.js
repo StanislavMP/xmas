@@ -529,7 +529,6 @@ async function gameOver(){
   $('go-fact').textContent=Math.random()<.65?c.f:FACTS[Math.floor(Math.random()*FACTS.length)];
   const nb=$('go-newb');nb.textContent='';st.newB.forEach(id=>{const b=BADGES.find(x=>x.id===id);const ch=document.createElement('span');ch.className='chip';ch.append(iconImg(b.ic(),2));ch.append(b.n);nb.append(ch)});nb.parentElement.hidden=!st.newB.length;
   $('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA');closeShare();
-  {const ch=$('go-ch');ch.hidden=!CHALLENGE;if(CHALLENGE)ch.textContent=sc>CHALLENGE?'Рекорд друга ('+pts(CHALLENGE)+') побито!':'До рекорду друга не вистачило '+pts(CHALLENGE-sc+1);}
   setTimeout(()=>show('over'),650);
   if(name&&!guest&&guestsOff()){$('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA')+' · щоб потрапити в рейтинг, увійди на nz.ua'}
   else if(name&&!guest){const badgesArr=Object.keys(got);const res=await LB.submit({nick:name,score:sc,meters:st.pts.m,gifts:st.gifts,time:s,badges:badgesArr,pts:Object.assign({},st.pts)});
@@ -553,13 +552,12 @@ function openBadges(){const g=$('bd-grid');g.textContent='';let n=0;BADGES.forEa
   $('bd-count').textContent='Отримано '+n+' з '+BADGES.length;badgesBack=OVS.find(o=>$('ov-'+o).classList.contains('show'))||'start';show('badges')}
 let badgesBack='start';
 /* ---------------- поділитися результатом ---------------- */
-// Базова адреса — з посилання логотипа зліва вгорі (CONFIG.homeUrl); гра — у /xmas/ на тому ж сайті
-const SITE=(()=>{try{return new URL(CONFIG.homeUrl||location.href,location.href).origin}catch(e){return location.origin}})();
 const fmt=n=>Number(n).toLocaleString('uk-UA');
 // бал / бали / балів — за правилами української
 const balWord=n=>{n=Math.abs(n)%100;const d=n%10;return n>10&&n<20?'балів':d===1?'бал':d>=2&&d<=4?'бали':'балів'};
 const pts=n=>fmt(n)+' '+balWord(n);
-function shareUrl(challenge){let u;try{u=new URL(CONFIG.shareUrl||SITE+'/xmas/',location.href)}catch(e){u=new URL(location.href)}if(challenge&&lastScore>0)u.searchParams.set('challenge',String(lastScore));return u.toString()}
+// Посилання на гру — там, де вона зараз відкрита (v31.nz.ua/xmas/, nz.ua/xmas/, GitHub…), без службових параметрів
+function shareUrl(){if(CONFIG.shareUrl){try{return new URL(CONFIG.shareUrl,location.href).toString()}catch(e){}}const u=new URL('./',location.href);u.search='';u.hash='';return u.toString()}
 function shareText(){return(CONFIG.shareText||'').replace('{pts}',pts(lastScore)).replace('{score}',fmt(lastScore))}
 const touch=()=>document.body.classList.contains('is-touch');
 let card=null;
@@ -587,7 +585,7 @@ function download(blob){const a=document.createElement('a');a.href=URL.createObj
 function closeShare(){$('share-box').hidden=true;document.body.classList.remove('sheet-open')}
 async function share(){
   const box=$('share-box');if(!box.hidden){closeShare();return}
-  const url=shareUrl(true),text=shareText(),enc=encodeURIComponent;
+  const url=shareUrl(),text=shareText(),enc=encodeURIComponent;
   $('sh-tg').href='https://t.me/share/url?url='+enc(url)+'&text='+enc(text);$('sh-vb').href='viber://forward?text='+enc(text+' '+url);
   $('sh-fb').href='https://www.facebook.com/sharer/sharer.php?u='+enc(url);$('sh-wa').href='https://wa.me/?text='+enc(text+' '+url);
   $('sh-x').href='https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url);
@@ -598,19 +596,16 @@ async function share(){
 }
 // ПК: соцмережі відкриваються невеликим вікном; телефон: звичайне посилання (відкриється застосунок)
 document.querySelectorAll('#share-box [data-net]').forEach(a=>a.addEventListener('click',e=>{if(touch()||a.dataset.net==='vb')return;const w=window.open(a.href,'nzshare','width=640,height=640');if(w){w.opener=null;e.preventDefault()}}));
-$('sh-native').onclick=async()=>{const url=shareUrl(true),text=shareText();try{const b=await makeCard(),f=b&&new File([b],'santa-nad-mistom.png',{type:'image/png'});
+$('sh-native').onclick=async()=>{const url=shareUrl(),text=shareText();try{const b=await makeCard(),f=b&&new File([b],'santa-nad-mistom.png',{type:'image/png'});
   if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:text+' '+url});else await navigator.share({title:'Санта над містом',text,url})}catch(e){}};
 $('sh-ig').onclick=async()=>{const b=await makeCard().catch(()=>null);if(!b){note('Не вдалося створити картинку');return}
   const f=new File([b],'santa-nad-mistom.png',{type:'image/png'});
   if(touch()&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
   download(b);note(touch()?'Картинку збережено. Відкрийте Instagram і додайте її в допис або історію.':'Картинку завантажено. Додайте її в Instagram як допис.')};
-$('sh-copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText()+' '+shareUrl(true));note('Текст і посилання скопійовано')}catch(e){note('Не вдалося скопіювати')}};
+$('sh-copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText()+' '+shareUrl());note('Текст і посилання скопійовано')}catch(e){note('Не вдалося скопіювати')}};
 $('sh-cimg').onclick=async()=>{try{const b=await makeCard();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);note('Картинку скопійовано — вставте її в чат або допис (Ctrl+V)')}catch(e){note('Браузер не дозволив скопіювати картинку — завантажте її')}};
 $('sh-dl').onclick=async()=>{try{download(await makeCard());note('Картинку завантажено')}catch(e){note('Не вдалося завантажити картинку')}};
 $('sh-close').onclick=closeShare;$('sh-back').onclick=closeShare;
-// виклик від друга: ?challenge=1234
-let CHALLENGE=0;try{const v=new URLSearchParams(location.search).get('challenge');if(v&&/^\d{1,7}$/.test(v))CHALLENGE=+v}catch(e){}
-if(CHALLENGE>0){$('challenge').textContent='Ваш друг набрав '+pts(CHALLENGE)+'. Спробуйте побити рекорд!';$('challenge').hidden=false}
 
 $('btn-play').onclick=requestPlay;
 $('btn-help-ok').onclick=()=>{$('start-btns').hidden=false;$('help-btns').hidden=true;if(helpFrom==='play'){game='play';hideAll();cv.focus({preventScroll:true})}else show(helpFrom==='pause'?'pause':'start')};

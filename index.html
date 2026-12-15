@@ -12,8 +12,7 @@
 <meta property="og:site_name" content="nz.ua">
 <meta property="og:title" content="Санта над містом — новорічна гра nz.ua">
 <meta property="og:description" content="Новорічний платформер: Санта біжить дахами міст України, збирає подарунки та шкільне приладдя і перемагає злих Двійок.">
-<!-- Соцмережі не виконують JavaScript, тому адреси тут мають бути повними. Змініть домен перед запуском, якщо він інший. -->
-<meta property="og:url" content="https://v31.nz.ua/xmas/">
+<!-- Соцмережі не виконують JavaScript, тому адреса картинки-превʼю має бути повною. Змініть домен, якщо картинка лежатиме деінде. -->
 <meta property="og:image" content="https://v31.nz.ua/xmas/img/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -148,7 +147,6 @@ kbd{font:600 12px var(--ff);background:#fff;border:1px solid #d8d4cf;border-bott
       <div class="eyebrow">Новорічна гра nz.ua</div>
       <h1>Санта над містом</h1>
       <p class="sub">Біжи дахами міст України, збирай подарунки та шкільне приладдя, перемагай злих Двійок.</p>
-      <div class="challenge" id="challenge" hidden></div>
       <div class="keys"><span class="ic">▲</span><span class="desk"><b>Стрибок</b> — <kbd>Пробіл</kbd> або <kbd>↑</kbd>, рух <kbd>←</kbd> <kbd>→</kbd>. Утримуй — вище, ще раз у повітрі — <b>подвійний стрибок</b>.</span><span class="mob">Кнопки <b>◀ ▶</b> — рух, <b>«Стрибок»</b> — стрибок. Утримуй — вище, ще раз у повітрі — <b>подвійний стрибок</b>.</span></div>
       <div class="box collect"><b class="t">Збирай</b><div class="icons" id="ic-collect"></div></div>
       <div class="box enemy"><b class="t">Стрибай зверху на ворогів</b><div class="icons" id="ic-enemy"></div></div>
@@ -225,7 +223,7 @@ body.is-touch #share-box:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-
 body.is-touch #share-box .sh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 body.is-touch #share-box .sh-grid>*{width:100%;min-height:46px}
 @media (orientation:landscape){body.is-touch #sh-card{width:120px;float:left;margin:0 12px 6px 0}body.is-touch #share-box .sh-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.challenge{background:#fff6d6;border-radius:12px;padding:8px 12px;margin:-2px 0 10px;font-weight:600;font-size:14px}
+
 @media (max-width:480px){.icons{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -236,7 +234,6 @@ body.is-touch #share-box .sh-grid>*{width:100%;min-height:46px}
       <h2 style="margin-bottom:0">Твій результат</h2>
       <div class="score" id="go-score">0</div>
       <div class="fine" id="go-best" style="margin:0"></div>
-      <div class="fine" id="go-ch" style="margin:2px 0 0;color:#b3261e;font-weight:600" hidden></div>
       <div class="fine" id="go-city" style="margin:2px 0 0"></div>
       <div class="tiles">
         <div class="tile hi"><b id="go-gifts">0</b><span>подарунків</span></div>
