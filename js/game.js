@@ -16,8 +16,12 @@ const cv=$('cv'),ctx=cv.getContext('2d'),frame=$('frame'),stage=$('stage');let K
 function resize(){const r=stage.getBoundingClientRect(),cs=getComputedStyle(stage),pw=parseFloat(cs.paddingLeft)*2,ph=parseFloat(cs.paddingTop)*2;
   let w=r.width-pw,h=w*9/16;if(h>r.height-ph){h=r.height-ph;w=h*16/9}
   frame.style.width=Math.floor(w)+'px';frame.style.height=Math.floor(h)+'px';
+  // на весь екран рамка займає весь екран — чіткість рахуємо за ним
+  if((document.fullscreenElement||document.webkitFullscreenElement)===frame){const fr=frame.getBoundingClientRect();w=Math.min(fr.width,fr.height*16/9)}
   K=Math.max(1,Math.round(w*(window.devicePixelRatio||1)/W));cv.width=W*K;cv.height=H*K;ctx.setTransform(K,0,0,K,0,0);ctx.imageSmoothingEnabled=false}
-window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>setTimeout(resize,50));
+window.addEventListener('resize',resize);
+function onFs(){const on=!!(document.fullscreenElement||document.webkitFullscreenElement);document.body.classList.toggle('is-fs',on);if(on){try{sessionStorage.setItem('santa_fs','1')}catch(e){}const t=document.getElementById('fs-tip');if(t)t.classList.remove('show')}setTimeout(resize,60)}
+document.addEventListener('fullscreenchange',onFs);document.addEventListener('webkitfullscreenchange',onFs);
 
 /* ---------------- фон ---------------- */
 const brng=mulberry(7);
@@ -509,7 +513,7 @@ legend('ic-avoid',[[SPR.gap,'провалля'],[SPR.icicle,'бурульки'],
 {const lg=$('logo');if(CONFIG.logo){lg.src=CONFIG.logo;lg.onerror=()=>{lg.hidden=true;$('logo-t').hidden=false};lg.onload=()=>{$('logo-t').hidden=true}}else{lg.hidden=true}$('logo-a').href=CONFIG.homeUrl||'#'}
 
 let RUN=null;
-function startGame(){AU.init();RUN=null;if(API)fetch(API+'/start.php',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.run==='string')RUN=d.run}).catch(()=>{});resetRun();game='play';startBanner=1.3;hideAll();cv.focus({preventScroll:true})}
+function startGame(){AU.init();RUN=null;if(API)fetch(API+'/start.php',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.run==='string')RUN=d.run}).catch(()=>{});resetRun();game='play';startBanner=1.3;hideAll();cv.focus({preventScroll:true});setTimeout(fsHint,300)}
 let afterName=false;
 function requestPlay(){AU.init();if(name||guest)startGame();else{afterName=true;if(USER.nick&&!$('name-in').value)$('name-in').value=USER.nick;$('name-sub').textContent=guestsOff()?'У рейтинг потрапляють лише користувачі nz.ua — увійди на сайт, щоб результат зберігся.':USER.nick?'nz.ua пропонує нік — можеш змінити.':'Тільки нік — без імені та прізвища.';show('name');setTimeout(()=>$('name-in').focus(),50)}}
 function pause(){if(game!=='play')return;game='pause';keys.l=keys.r=keys.j=keys.d=false;show('pause')}
@@ -623,8 +627,15 @@ $('nav-menu').onclick=e=>{e.stopPropagation();const o=navEl.classList.toggle('op
 navEl.addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&e.target.id!=='nav-menu')closeMenu()});document.addEventListener('click',e=>{if(!navEl.contains(e.target))closeMenu()});
 $('nav-rank').onclick=openRank;$('nav-new').onclick=requestPlay;$('nav-help').onclick=help;$('nav-badges').onclick=openBadges;
 const snd=()=>$('nav-sound').textContent='Звук: '+(AU.on?'увімк.':'вимк.');snd();$('nav-sound').onclick=()=>{AU.init();AU.setOn(!AU.on);snd()};
-const fsEl=frame.requestFullscreen||frame.webkitRequestFullscreen;if(!fsEl)$('nav-fs').hidden=true;
-$('nav-fs').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else{const r=fsEl.call(frame);r&&r.catch&&r.catch(()=>{})}}catch(e){}};
+const fsEl=frame.requestFullscreen||frame.webkitRequestFullscreen;if(!fsEl)$('nav-fs').hidden=true;else document.body.classList.add('can-fs');
+function toggleFs(){try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else{const r=fsEl.call(frame);if(r&&r.then)r.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}}
+$('nav-fs').onclick=toggleFs;$('t-fs').addEventListener('click',e=>{e.preventDefault();toggleFs()});$('fs-tip').addEventListener('click',toggleFs);
+// нагадування на телефоні: на старті гри, доки гравець жодного разу не розгорнув гру
+let fsTipT=null;function fsHint(){if(!fsEl||!document.body.classList.contains('is-touch')||document.body.classList.contains('is-fs'))return;
+  const b=$('t-fs');b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse');
+  let used=false;try{used=sessionStorage.getItem('santa_fs')==='1'}catch(e){}if(used)return;
+  const t=$('fs-tip');t.classList.add('show');clearTimeout(fsTipT);fsTipT=setTimeout(()=>t.classList.remove('show'),5000)}
 
 /* ---------------- керування ---------------- */
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'j',ArrowUp:'j',KeyW:'j',ArrowDown:'d',KeyS:'d'};

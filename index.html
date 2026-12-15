@@ -77,7 +77,7 @@ button{font:inherit;cursor:pointer}
 #stage{flex:1;display:grid;place-items:center;padding:8px;min-height:0}
 #frame{position:relative;border-radius:10px;overflow:hidden;background:#0a0c16;box-shadow:0 0 0 1px #20263a,0 18px 60px rgba(0,0,0,.6)}
 #frame:fullscreen{border-radius:0}
-#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;outline:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;outline:none}
 @media (max-height:460px){#stage{padding:2px}}
 #toast{position:absolute;left:50%;top:12%;transform:translate(-50%,-20px);opacity:0;transition:.3s;z-index:6;background:#fff;color:#18151c;border-radius:14px;padding:8px 14px 8px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:none;font-size:13px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -99,10 +99,20 @@ body.is-touch.playing #touch{display:block}
 #t-left{left:2.5%;bottom:5%}#t-right{left:calc(4.5% + clamp(48px,11%,70px));bottom:5%}
 #t-jump{right:2.5%;bottom:5%;width:clamp(60px,14%,86px);font-size:clamp(11px,2vw,14px)}
 #t-pause{right:2%;top:13%;width:38px;font-size:14px}
+/* кнопка «на весь екран» у грі (телефон, якщо браузер це вміє) */
+#t-fs{left:2%;top:13%;width:38px;font-size:17px;display:none}
+body.can-fs:not(.is-fs) #t-fs{display:grid}
+#t-fs.pulse{animation:fspulse 1s ease-in-out 5;border-color:#ffd24a}
+@keyframes fspulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.9)}50%{box-shadow:0 0 0 12px rgba(255,210,74,0)}}
+#fs-tip{position:absolute;left:calc(2% + 50px);top:13%;z-index:4;display:none;pointer-events:auto;background:#fff;color:#18151c;border-radius:10px;padding:8px 12px;font:600 13px/1.3 var(--ff);max-width:55%;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#fs-tip::before{content:"";position:absolute;left:-6px;top:12px;border:6px solid transparent;border-left:0;border-right-color:#fff}
+body.can-fs:not(.is-fs) #fs-tip.show{display:block}
 </style>
   <div id="touch" aria-hidden="true">
     <div class="tb" id="t-left" data-l="◀"></div><div class="tb" id="t-right" data-l="▶"></div>
     <div class="tb" id="t-jump" data-l="Стрибок"></div><div class="tb" id="t-pause" data-l="II"></div>
+    <div class="tb" id="t-fs" data-l="⛶" role="button" aria-label="На весь екран"></div>
+    <div id="fs-tip">Розгорніть гру на весь екран ⛶</div>
   </div>
 
 <style>
