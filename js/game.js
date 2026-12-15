@@ -633,7 +633,6 @@ function toggleFs(){try{if(document.fullscreenElement||document.webkitFullscreen
 $('nav-fs').onclick=toggleFs;$('t-fs').addEventListener('click',e=>{e.preventDefault();toggleFs()});$('fs-tip').addEventListener('click',toggleFs);
 // нагадування на телефоні: на старті гри, доки гравець жодного разу не розгорнув гру
 let fsTipT=null;function fsHint(){if(!fsEl||!document.body.classList.contains('is-touch')||document.body.classList.contains('is-fs'))return;
-  const b=$('t-fs');b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse');
   let used=false;try{used=sessionStorage.getItem('santa_fs')==='1'}catch(e){}if(used)return;
   const t=$('fs-tip');t.classList.add('show');clearTimeout(fsTipT);fsTipT=setTimeout(()=>t.classList.remove('show'),5000)}
 

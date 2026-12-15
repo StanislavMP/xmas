@@ -101,9 +101,13 @@ body.is-touch.playing #touch{display:block}
 #t-pause{right:2%;top:13%;width:38px;font-size:14px}
 /* кнопка «на весь екран» у грі (телефон, якщо браузер це вміє) */
 #t-fs{left:2%;top:13%;width:38px;font-size:17px;display:none}
-body.can-fs:not(.is-fs) #t-fs{display:grid}
-#t-fs.pulse{animation:fspulse 1s ease-in-out 5;border-color:#ffd24a}
-@keyframes fspulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.9)}50%{box-shadow:0 0 0 12px rgba(255,210,74,0)}}
+/* поки кнопка видна: 5 с пульсує (5 спалахів), 5 с пауза, і так по колу */
+body.can-fs:not(.is-fs) #t-fs{display:grid;animation:fscycle 10s ease-in-out infinite}
+@keyframes fscycle{
+0%,10%,20%,30%,40%{box-shadow:0 0 0 0 rgba(255,210,74,.9);border-color:#ffd24a}
+5%,15%,25%,35%,45%{box-shadow:0 0 0 12px rgba(255,210,74,0);border-color:#ffd24a}
+50%{box-shadow:0 0 0 0 rgba(255,210,74,0);border-color:#ffd24a}
+52%,100%{box-shadow:0 0 0 0 rgba(255,210,74,0);border-color:rgba(255,255,255,.4)}}
 #fs-tip{position:absolute;left:calc(2% + 50px);top:13%;z-index:4;display:none;pointer-events:auto;background:#fff;color:#18151c;border-radius:10px;padding:8px 12px;font:600 13px/1.3 var(--ff);max-width:55%;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #fs-tip::before{content:"";position:absolute;left:-6px;top:12px;border:6px solid transparent;border-left:0;border-right-color:#fff}
 body.can-fs:not(.is-fs) #fs-tip.show{display:block}
