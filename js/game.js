@@ -599,12 +599,11 @@ document.querySelectorAll('#share-box [data-net]').forEach(a=>a.addEventListener
 $('sh-native').onclick=async()=>{const url=shareUrl(),text=shareText();try{const b=await makeCard(),f=b&&new File([b],'santa-nad-mistom.png',{type:'image/png'});
   if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:text+' '+url});else await navigator.share({title:'Санта над містом',text,url})}catch(e){}};
 $('sh-ig').onclick=async()=>{
-  // ПК: Instagram не приймає публікації з інших сайтів — відкриваємо Instagram і зберігаємо картинку для завантаження вручну
-  if(!touch())window.open('https://www.instagram.com/','_blank','noopener');
+  // лише телефон (на ПК кнопку приховано): Instagram не приймає публікації з інших сайтів
   const b=await makeCard().catch(()=>null);if(!b){note('Не вдалося створити картинку');return}
   const f=new File([b],'santa-nad-mistom.png',{type:'image/png'});
   if(touch()&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
-  download(b);note(touch()?'Картинку збережено. Відкрийте Instagram і додайте її в допис або історію.':'Картинку завантажено. В Instagram натисніть «Створити» і виберіть файл santa-nad-mistom.png.')};
+  download(b);note('Картинку збережено. Відкрийте Instagram і додайте її в допис або історію.')};
 $('sh-copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText()+' '+shareUrl());note('Текст і посилання скопійовано')}catch(e){note('Не вдалося скопіювати')}};
 $('sh-cimg').onclick=async()=>{try{const b=await makeCard();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);note('Картинку скопійовано — вставте її в чат або допис (Ctrl+V)')}catch(e){note('Браузер не дозволив скопіювати картинку — завантажте її')}};
 $('sh-dl').onclick=async()=>{try{download(await makeCard());note('Картинку завантажено')}catch(e){note('Не вдалося завантажити картинку')}};
