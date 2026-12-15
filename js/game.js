@@ -528,7 +528,8 @@ async function gameOver(){
   rows.forEach(([l,v])=>{const d=document.createElement('div');d.className='bar';const a=document.createElement('span');a.textContent=l;const i=document.createElement('i');const se=document.createElement('s');se.style.width=(v/mx*100)+'%';i.append(se);const e=document.createElement('em');e.textContent=v;d.append(a,i,e);bars.append(d)});
   $('go-fact').textContent=Math.random()<.65?c.f:FACTS[Math.floor(Math.random()*FACTS.length)];
   const nb=$('go-newb');nb.textContent='';st.newB.forEach(id=>{const b=BADGES.find(x=>x.id===id);const ch=document.createElement('span');ch.className='chip';ch.append(iconImg(b.ic(),2));ch.append(b.n);nb.append(ch)});nb.parentElement.hidden=!st.newB.length;
-  $('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA');$('share-box').hidden=true;
+  $('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA');closeShare();
+  {const ch=$('go-ch');ch.hidden=!CHALLENGE;if(CHALLENGE)ch.textContent=sc>CHALLENGE?'Рекорд друга ('+pts(CHALLENGE)+') побито!':'До рекорду друга не вистачило '+pts(CHALLENGE-sc+1);}
   setTimeout(()=>show('over'),650);
   if(name&&!guest&&guestsOff()){$('go-best').textContent='Твій найкращий результат: '+best.toLocaleString('uk-UA')+' · щоб потрапити в рейтинг, увійди на nz.ua'}
   else if(name&&!guest){const badgesArr=Object.keys(got);const res=await LB.submit({nick:name,score:sc,meters:st.pts.m,gifts:st.gifts,time:s,badges:badgesArr,pts:Object.assign({},st.pts)});
@@ -551,15 +552,65 @@ async function openRank(){rankBack=OVS.find(o=>$('ov-'+o).classList.contains('sh
 function openBadges(){const g=$('bd-grid');g.textContent='';let n=0;BADGES.forEach(b=>{const d=document.createElement('div');d.className='bd'+(got[b.id]?'':' off');if(got[b.id])n++;d.append(iconImg(b.ic(),3));const nm=document.createElement('b');nm.textContent=b.n;const ds=document.createElement('span');ds.textContent=b.d;d.append(nm,ds);g.append(d)});
   $('bd-count').textContent='Отримано '+n+' з '+BADGES.length;badgesBack=OVS.find(o=>$('ov-'+o).classList.contains('show'))||'start';show('badges')}
 let badgesBack='start';
-function shareText(){return(CONFIG.shareText||'').replace('{score}',lastScore.toLocaleString('uk-UA'))}
-async function share(){const url=CONFIG.shareUrl||location.href,text=shareText();
-  const box=$('share-box');box.hidden=!box.hidden;$('sh-more').hidden=!navigator.share;const enc=encodeURIComponent;
-  $('sh-fb').href='https://www.facebook.com/sharer/sharer.php?u='+enc(url);$('sh-tg').href='https://t.me/share/url?url='+enc(url)+'&text='+enc(text);
-  $('sh-vb').href='viber://forward?text='+enc(text+' '+url);$('sh-wa').href='https://wa.me/?text='+enc(text+' '+url);$('sh-x').href='https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url);
-  // показати кнопки: прокрутити картку донизу (на телефоні вони опиняються нижче видимої частини)
-  if(!box.hidden)requestAnimationFrame(()=>{const card=box.closest('.card'),smooth=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(card)card.scrollTo({top:card.scrollHeight,behavior:smooth?'smooth':'auto'});box.scrollIntoView({block:'nearest',behavior:smooth?'smooth':'auto'})})}
-$('sh-more').onclick=async()=>{try{await navigator.share({title:'Санта над містом',text:shareText(),url:CONFIG.shareUrl||location.href})}catch(e){}};
-$('sh-copy').onclick=async()=>{const v=shareText()+' '+(CONFIG.shareUrl||location.href);try{await navigator.clipboard.writeText(v);$('sh-copy').textContent='Скопійовано!'}catch(e){$('sh-copy').textContent='Не вдалося'}setTimeout(()=>$('sh-copy').textContent='Копіювати',1800)};
+/* ---------------- поділитися результатом ---------------- */
+// Базова адреса — з посилання логотипа зліва вгорі (CONFIG.homeUrl); гра — у /xmas/ на тому ж сайті
+const SITE=(()=>{try{return new URL(CONFIG.homeUrl||location.href,location.href).origin}catch(e){return location.origin}})();
+const fmt=n=>Number(n).toLocaleString('uk-UA');
+// бал / бали / балів — за правилами української
+const balWord=n=>{n=Math.abs(n)%100;const d=n%10;return n>10&&n<20?'балів':d===1?'бал':d>=2&&d<=4?'бали':'балів'};
+const pts=n=>fmt(n)+' '+balWord(n);
+function shareUrl(challenge){let u;try{u=new URL(CONFIG.shareUrl||SITE+'/xmas/',location.href)}catch(e){u=new URL(location.href)}if(challenge&&lastScore>0)u.searchParams.set('challenge',String(lastScore));return u.toString()}
+function shareText(){return(CONFIG.shareText||'').replace('{pts}',pts(lastScore)).replace('{score}',fmt(lastScore))}
+const touch=()=>document.body.classList.contains('is-touch');
+let card=null;
+async function makeCard(){// картинка результату 1080×1080 у стилі гри
+  if(card&&card.score===lastScore)return card.blob;
+  try{await document.fonts.load('20px "Press Start 2P"','САНТА НАД МІСТОМ новорічна гра nz.ua балів Хто більше? 0123456789')}catch(e){}
+  const c=document.createElement('canvas');c.width=c.height=1080;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.scale(4,4);
+  const gr=g.createLinearGradient(0,0,0,270);gr.addColorStop(0,'#070914');gr.addColorStop(.7,'#18204a');gr.addColorStop(1,'#232a4a');g.fillStyle=gr;g.fillRect(0,0,270,270);
+  const r=mulberry(lastScore+7);for(let i=0;i<70;i++){g.fillStyle=r()<.25?'#fff':'#8f97c0';g.fillRect(Math.floor(r()*270),Math.floor(r()*150),1,1)}
+  for(let yy=-12;yy<=12;yy++){const hw=Math.floor(Math.sqrt(144-yy*yy));g.fillStyle='#eee8cf';g.fillRect(232-hw,40+yy,hw*2,1)}
+  g.drawImage(FAR,0,40);g.drawImage(MID,0,40);g.fillStyle='rgba(8,10,26,.45)';g.fillRect(0,0,270,232);
+  g.fillStyle='#3a3d4a';g.fillRect(0,232,270,38);g.fillStyle='#4a4e5d';for(let row=0;row<5;row++)for(let x=(row%2)*6;x<270;x+=12)g.fillRect(x,237+row*6,10,4);
+  g.fillStyle='#e9eef7';g.fillRect(0,232,270,3);
+  g.drawImage(SPR.santaB,20,232-17*3,14*3,17*3);[[74,0],[90,1],[106,2]].forEach(([x,k])=>g.drawImage(SPR.gifts[k],x,222));
+  g.drawImage(SPR.book,126,222);g.drawImage(SPR.star,142,222);
+  g.fillStyle='#fff';for(let i=0;i<40;i++)g.fillRect(Math.floor(r()*270),Math.floor(r()*230),r()<.3?2:1,r()<.3?2:1);
+  const T=(s,y,size,col,max)=>{let fs=size;g.font=fs+'px "Press Start 2P", monospace';while(max&&fs>5&&g.measureText(s).width>max){fs--;g.font=fs+'px "Press Start 2P", monospace'}
+    g.textAlign='center';g.textBaseline='top';g.fillStyle='#000';g.fillText(s,136,y+1);g.fillStyle=col;g.fillText(s,135,y)};
+  T('САНТА НАД МІСТОМ',22,11,'#ffd24a',250);T('новорічна гра nz.ua',40,6,'#c9d2e2',250);
+  T(fmt(lastScore),78,26,'#ffffff',250);T(balWord(lastScore),116,9,'#ff7a6e');T('Хто більше?',150,10,'#ffd24a',250);
+  g.font='6px "Press Start 2P", monospace';g.textAlign='right';g.fillStyle='#fff';g.fillText(shareUrl().replace(/^https?:\/\//,'').replace(/\/$/,''),262,252);
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));card={score:lastScore,blob};return blob}
+let noteT=null;function note(t){const n=$('sh-note');n.textContent=t;clearTimeout(noteT);noteT=setTimeout(()=>n.textContent='',4000)}
+function download(blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='santa-nad-mistom.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function closeShare(){$('share-box').hidden=true;document.body.classList.remove('sheet-open')}
+async function share(){
+  const box=$('share-box');if(!box.hidden){closeShare();return}
+  const url=shareUrl(true),text=shareText(),enc=encodeURIComponent;
+  $('sh-tg').href='https://t.me/share/url?url='+enc(url)+'&text='+enc(text);$('sh-vb').href='viber://forward?text='+enc(text+' '+url);
+  $('sh-fb').href='https://www.facebook.com/sharer/sharer.php?u='+enc(url);$('sh-wa').href='https://wa.me/?text='+enc(text+' '+url);
+  $('sh-x').href='https://twitter.com/intent/tweet?text='+enc(text)+'&url='+enc(url);
+  $('sh-native').hidden=!(touch()&&navigator.share);box.hidden=false;$('sh-note').textContent='';
+  if(touch())document.body.classList.add('sheet-open');
+  else requestAnimationFrame(()=>{const cd=box.closest('.card'),sm=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(cd)cd.scrollTo({top:cd.scrollHeight,behavior:sm?'smooth':'auto'})});
+  makeCard().then(b=>{if(!b)return;const im=$('sh-card');if(im.dataset.u)URL.revokeObjectURL(im.dataset.u);im.dataset.u=URL.createObjectURL(b);im.src=im.dataset.u;im.hidden=false}).catch(()=>{});
+}
+// ПК: соцмережі відкриваються невеликим вікном; телефон: звичайне посилання (відкриється застосунок)
+document.querySelectorAll('#share-box [data-net]').forEach(a=>a.addEventListener('click',e=>{if(touch()||a.dataset.net==='vb')return;const w=window.open(a.href,'nzshare','width=640,height=640');if(w){w.opener=null;e.preventDefault()}}));
+$('sh-native').onclick=async()=>{const url=shareUrl(true),text=shareText();try{const b=await makeCard(),f=b&&new File([b],'santa-nad-mistom.png',{type:'image/png'});
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:text+' '+url});else await navigator.share({title:'Санта над містом',text,url})}catch(e){}};
+$('sh-ig').onclick=async()=>{const b=await makeCard().catch(()=>null);if(!b){note('Не вдалося створити картинку');return}
+  const f=new File([b],'santa-nad-mistom.png',{type:'image/png'});
+  if(touch()&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==='AbortError')return}}
+  download(b);note(touch()?'Картинку збережено. Відкрийте Instagram і додайте її в допис або історію.':'Картинку завантажено. Додайте її в Instagram як допис.')};
+$('sh-copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText()+' '+shareUrl(true));note('Текст і посилання скопійовано')}catch(e){note('Не вдалося скопіювати')}};
+$('sh-cimg').onclick=async()=>{try{const b=await makeCard();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);note('Картинку скопійовано — вставте її в чат або допис (Ctrl+V)')}catch(e){note('Браузер не дозволив скопіювати картинку — завантажте її')}};
+$('sh-dl').onclick=async()=>{try{download(await makeCard());note('Картинку завантажено')}catch(e){note('Не вдалося завантажити картинку')}};
+$('sh-close').onclick=closeShare;$('sh-back').onclick=closeShare;
+// виклик від друга: ?challenge=1234
+let CHALLENGE=0;try{const v=new URLSearchParams(location.search).get('challenge');if(v&&/^\d{1,7}$/.test(v))CHALLENGE=+v}catch(e){}
+if(CHALLENGE>0){$('challenge').textContent='Ваш друг набрав '+pts(CHALLENGE)+'. Спробуйте побити рекорд!';$('challenge').hidden=false}
 
 $('btn-play').onclick=requestPlay;
 $('btn-help-ok').onclick=()=>{$('start-btns').hidden=false;$('help-btns').hidden=true;if(helpFrom==='play'){game='play';hideAll();cv.focus({preventScroll:true})}else show(helpFrom==='pause'?'pause':'start')};

@@ -8,8 +8,19 @@
 <title>Санта над містом</title>
 <meta name="claude:search" content="Новорічна піксельна гра-платформер у браузері: Санта бігає нічними дахами міст України повз їхні пам'ятки та рекламні щити, збирає подарунки, книжки, калькулятори й глобуси, стрибає на злих Двійок і сніговиків. Керування стрілками на ПК та екранними кнопками на телефоні, три життя, значки й рейтинг. Схоже на Super Mario у зимовому місті.">
 <meta name="description" content="Новорічна гра nz.ua: допоможи Санті пробігти дахами міст України та збери всі подарунки!">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nz.ua">
 <meta property="og:title" content="Санта над містом — новорічна гра nz.ua">
-<meta property="og:description" content="Біжи дахами міст України, збирай подарунки та шкільне приладдя, перемагай злих Двійок!">
+<meta property="og:description" content="Новорічний платформер: Санта біжить дахами міст України, збирає подарунки та шкільне приладдя і перемагає злих Двійок.">
+<!-- Соцмережі не виконують JavaScript, тому адреси тут мають бути повними. Змініть домен перед запуском, якщо він інший. -->
+<meta property="og:url" content="https://v31.nz.ua/xmas/">
+<meta property="og:image" content="https://v31.nz.ua/xmas/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Санта біжить дахами нічного міста — новорічна гра nz.ua">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://v31.nz.ua/xmas/img/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -137,6 +148,7 @@ kbd{font:600 12px var(--ff);background:#fff;border:1px solid #d8d4cf;border-bott
       <div class="eyebrow">Новорічна гра nz.ua</div>
       <h1>Санта над містом</h1>
       <p class="sub">Біжи дахами міст України, збирай подарунки та шкільне приладдя, перемагай злих Двійок.</p>
+      <div class="challenge" id="challenge" hidden></div>
       <div class="keys"><span class="ic">▲</span><span class="desk"><b>Стрибок</b> — <kbd>Пробіл</kbd> або <kbd>↑</kbd>, рух <kbd>←</kbd> <kbd>→</kbd>. Утримуй — вище, ще раз у повітрі — <b>подвійний стрибок</b>.</span><span class="mob">Кнопки <b>◀ ▶</b> — рух, <b>«Стрибок»</b> — стрибок. Утримуй — вище, ще раз у повітрі — <b>подвійний стрибок</b>.</span></div>
       <div class="box collect"><b class="t">Збирай</b><div class="icons" id="ic-collect"></div></div>
       <div class="box enemy"><b class="t">Стрибай зверху на ворогів</b><div class="icons" id="ic-enemy"></div></div>
@@ -194,18 +206,37 @@ kbd{font:600 12px var(--ff);background:#fff;border:1px solid #d8d4cf;border-bott
 .newb b{display:block;font-size:12px;margin-bottom:4px}
 .chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border-radius:999px;padding:3px 10px 3px 4px;margin:2px;font-size:12px;font-weight:600}
 .chip img{height:18px;image-rendering:pixelated}
-#share-box{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;padding-bottom:8px}
-#share-box a,#share-box button{border:0;border-radius:999px;padding:8px 14px;font:600 13px var(--ff);color:#fff;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
-#sh-fb{background:#1877f2}#sh-tg{background:#229ed9}#sh-vb{background:#7360f2}#sh-wa{background:#25d366}#sh-x{background:#18151c}#sh-copy{background:#6b6670}#sh-more{background:#3b3640}
+/* Поділитися: ПК — панель у картці; телефон — нижня шторка */
+#share-box{margin-top:10px;padding:10px 0 8px;border-top:1px solid #eeebe7;text-align:center}
+.sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.sh-head b{font-size:14px}
+.sh-x{width:32px;height:32px;border-radius:50%;border:0;background:#f0eeeb;font-size:18px}
+#sh-card{display:block;width:min(200px,60%);margin:0 auto 10px;border-radius:12px;image-rendering:pixelated;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.sh-grid,.sh-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.sh-tools{margin-top:8px}
+#share-box a,#share-box .sh-grid button,.sh-tools button,.sh-main{border:0;border-radius:999px;padding:8px 14px;font:600 13px var(--ff);color:#fff;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#sh-tg{background:#229ed9}#sh-vb{background:#7360f2}#sh-ig{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}#sh-fb{background:#1877f2}#sh-wa{background:#25d366}#sh-x{background:#18151c}
+.sh-tools button{background:#ece9e5;color:#18151c}
+.sh-main{background:var(--acc);width:100%;font-size:15px;min-height:46px;margin-bottom:8px}
+.sh-note{min-height:18px;font-size:12px;color:#1f8a4c;margin-top:6px}
+body:not(.is-touch) #sh-fb{order:1}body:not(.is-touch) #sh-ig{order:2}body:not(.is-touch) #sh-x{order:3}body:not(.is-touch) #sh-vb{order:4}body:not(.is-touch) #sh-wa{order:5}
+body.is-touch .desk{display:none}
+#sh-back{display:none;position:fixed;inset:0;background:rgba(8,10,20,.55);z-index:79}
+body.is-touch.sheet-open #sh-back{display:block}
+body.is-touch #share-box:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:80;margin:0;background:#fff;color:#18151c;border-radius:18px 18px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.4);max-height:88vh;overflow:auto;border:0}
+body.is-touch #share-box .sh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.is-touch #share-box .sh-grid>*{width:100%;min-height:46px}
+@media (orientation:landscape){body.is-touch #sh-card{width:120px;float:left;margin:0 12px 6px 0}body.is-touch #share-box .sh-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.challenge{background:#fff6d6;border-radius:12px;padding:8px 12px;margin:-2px 0 10px;font-weight:600;font-size:14px}
 @media (max-width:480px){.icons{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
   <div class="ov" id="ov-over">
+    <div id="sh-back"></div>
     <div class="card">
       <div class="eyebrow">Кінець гри</div>
       <h2 style="margin-bottom:0">Твій результат</h2>
       <div class="score" id="go-score">0</div>
       <div class="fine" id="go-best" style="margin:0"></div>
+      <div class="fine" id="go-ch" style="margin:2px 0 0;color:#b3261e;font-weight:600" hidden></div>
       <div class="fine" id="go-city" style="margin:2px 0 0"></div>
       <div class="tiles">
         <div class="tile hi"><b id="go-gifts">0</b><span>подарунків</span></div>
@@ -222,7 +253,14 @@ kbd{font:600 12px var(--ff);background:#fff;border:1px solid #d8d4cf;border-bott
         <button class="btn ghost" data-open="rank">Рейтинг</button>
       </div>
       <div id="share-box" hidden>
-        <a id="sh-fb" target="_blank" rel="noopener">Facebook</a><a id="sh-tg" target="_blank" rel="noopener">Telegram</a><a id="sh-vb" target="_blank" rel="noopener">Viber</a><a id="sh-wa" target="_blank" rel="noopener">WhatsApp</a><a id="sh-x" target="_blank" rel="noopener">X</a><button id="sh-copy" type="button">Копіювати</button><button id="sh-more" type="button" hidden>Ще…</button>
+        <div class="sh-head"><b>Поділитися результатом</b><button type="button" class="sh-x" id="sh-close" aria-label="Закрити">×</button></div>
+        <img id="sh-card" alt="Картинка з результатом гри" hidden>
+        <button type="button" class="sh-main" id="sh-native" hidden>Поділитися…</button>
+        <div class="sh-grid">
+          <a id="sh-tg" data-net="tg" target="_blank" rel="noopener">Telegram</a><a id="sh-vb" data-net="vb" target="_blank" rel="noopener">Viber</a><button id="sh-ig" type="button">Instagram</button><a id="sh-fb" data-net="fb" target="_blank" rel="noopener">Facebook</a><a id="sh-wa" data-net="wa" target="_blank" rel="noopener">WhatsApp</a><a id="sh-x" data-net="x" target="_blank" rel="noopener">X</a>
+        </div>
+        <div class="sh-tools"><button type="button" id="sh-copy">Копіювати посилання</button><button type="button" id="sh-cimg" class="desk">Копіювати картинку</button><button type="button" id="sh-dl">Завантажити картинку</button></div>
+        <div class="sh-note" id="sh-note" role="status"></div>
       </div>
     </div>
   </div>
